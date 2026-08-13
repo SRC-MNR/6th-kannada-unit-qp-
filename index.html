@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<title>ಘಟಕವಾರು ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ರಚನಾ ಟೂಲ್</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans Kannada", "Nudi 01 e", Tunga, sans-serif;
+    background: linear-gradient(135deg,#eef2f5 0%, #e4ecf7 100%);
+    margin: 0;
+    padding: 20px;
+    color: #222;
+  }
+  
+  .no-print { display: block; }
+
+  h1 { text-align:center; color:#1a3c6e; margin-bottom:4px;}
+  .subtitle { text-align:center; color:#555; margin-bottom:20px; }
+
+  .container {
+    max-width: 950px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    background: #fff;
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 20px 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    border-left: 6px solid #1a3c6e;
+    transition: transform 0.2s ease;
+  }
+  .panel:hover {
+    transform: translateY(-2px);
+  }
+  
+  .panel.panel-1 { border-left-color: #1a3c6e; background: linear-gradient(to right, #f4f8ff, #ffffff); }
+  .panel.panel-2 { border-left-color: #2e7d32; background: linear-gradient(to right, #f1f8e9, #ffffff); }
+  .panel.panel-3 { border-left-color: #f57c00; background: linear-gradient(to right, #fff3e0, #ffffff); }
+
+  .panel h2 {
+    font-size: 18px;
+    color:#1a3c6e;
+    border-bottom: 2px solid rgba(0,0,0,0.1);
+    padding-bottom:6px;
+    margin-top:0;
+  }
+  .panel.panel-2 h2 { color: #2e7d32; }
+  .panel.panel-3 h2 { color: #f57c00; }
+
+  .grid {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+  }
+  .field { display:flex; flex-direction:column; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-weight:bold; margin-bottom:5px; font-size:14px; color:#333;}
+  
+  input[type=text], input[type=date], select {
+    padding: 9px 11px;
+    border: 1px solid #bbb;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: Arial, "Noto Sans Kannada", sans-serif;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus, input[type=date]:focus, select:focus {
+    outline: none; border-color: #1a3c6e; box-shadow: 0 0 0 3px rgba(26,60,110,0.15);
+  }
+
+  .pill-row { display:flex; gap:12px; flex-wrap:wrap; }
+  .pill {
+    position:relative;
+    padding:10px 20px;
+    border-radius:24px;
+    border:2px solid #cdd9e5;
+    background:#f6f9fc;
+    cursor:pointer;
+    font-weight:600;
+    font-size:15px;
+    color:#345;
+    transition: all .18s ease;
+    user-select:none;
+  }
+  .pill input { position:absolute; opacity:0; width:0; height:0; }
+  .pill:hover { border-color:#7d9cc4; transform: translateY(-1px); box-shadow:0 3px 8px rgba(26,60,110,0.12);}
+  .pill.selected {
+    background: linear-gradient(135deg,#f57c00,#e65100);
+    border-color:#e65100;
+    color:#fff;
+    box-shadow:0 3px 10px rgba(245,124,0,0.35);
+  }
+
+  .btnrow { text-align:center; margin-top:18px; }
+  button {
+    background: linear-gradient(135deg,#1a3c6e,#2c5aa0);
+    color:#fff;
+    border:none;
+    padding:12px 24px;
+    font-size:15.5px;
+    border-radius:24px;
+    cursor:pointer;
+    margin: 4px 6px;
+    font-family:inherit;
+    font-weight:600;
+    box-shadow:0 2px 8px rgba(26,60,110,0.25);
+    transition: transform .12s, box-shadow .12s;
+  }
+  button.secondary { background: linear-gradient(135deg,#5a7ca8,#7594bb); }
+  button.reset { background: linear-gradient(135deg,#a33,#c44); }
+  button.answerBtn { background: linear-gradient(135deg,#1a8a5f,#25b57e); }
+  button:hover { transform: translateY(-2px); box-shadow:0 5px 14px rgba(0,0,0,0.25); }
+
+  .print-option-box {
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #1a8a5f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .print-option-box input {
+    width: 18px;
+    height: 18px;
+    accent-color: #1a8a5f;
+    cursor: pointer;
+  }
+
+  .hint { font-size:12.5px; color:#777; margin-top:6px;}
+
+  /* ---------------- Paper Layout ---------------- */
+  #paperWrap { max-width: 900px; margin: 0 auto; }
+  #paper {
+    background: #fff;
+    padding: 15mm 15mm 20mm 15mm;
+    min-height: 297mm;
+    width: 210mm;
+    margin: 0 auto;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.15);
+    line-height: 1.7;
+    border: 2px solid #222;
+    position: relative;
+    /* Universal font support for both English and Kannada inside paper */
+    font-family: Arial, "Noto Sans Kannada", sans-serif;
+  }
+  
+  .school-name { text-align:center; font-size:22px; font-weight:bold; color:#111; }
+  .test-title { text-align:center; font-size:17px; font-weight:bold; margin-top:2px; }
+  .subject-line { text-align:center; font-size:15px; margin-top:2px; }
+  .meta-row {
+    display:flex; justify-content:space-between; margin-top:14px; font-size:14.5px; flex-wrap:wrap;
+  }
+  .meta-row div { min-width:45%; margin-bottom:4px;}
+  hr.sep { border:none; border-top:2px solid #333; margin:14px 0; }
+  
+  .section-title {
+    font-weight:bold; font-size:15.5px; margin-top:18px; margin-bottom:8px;
+    background:#eef2f8; padding:6px 10px; border-left:4px solid #1a3c6e;
+  }
+  ol.qlist { padding-left: 22px; margin:0; }
+  ol.qlist li { margin-bottom:10px; font-size:15px; }
+  .qmark { color:#a33; font-weight:bold; font-size:13px; }
+  [contenteditable="true"] { outline: 1px dashed transparent; border-radius:3px; }
+  [contenteditable="true"]:hover, [contenteditable="true"]:focus { outline: 1px dashed #7aa; background:#fbfffb; }
+
+  .marks-formula-box {
+    text-align:center;
+    font-weight:bold;
+    font-size:16px;
+    margin-top:16px;
+    padding:10px;
+    border:2px dashed #1a3c6e;
+    border-radius:8px;
+    background:#f4f8ff;
+    color:#1a3c6e;
+  }
+
+  /* PDF Footer inside every printed page */
+  .pdf-footer {
+    position: absolute;
+    bottom: 10mm;
+    left: 15mm;
+    right: 15mm;
+    text-align: center;
+    font-size: 12px;
+    color: #444;
+    border-top: 1px solid #ccc;
+    padding-top: 5px;
+    font-family: Arial, sans-serif !important;
+  }
+  .pdf-footer a {
+    color: #1a3c6e;
+    text-decoration: none;
+    font-weight: bold;
+    font-family: Arial, sans-serif !important;
+  }
+
+  /* ------------- answer key ------------- */
+  #answerSection {
+    display:none;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 3px double #333;
+    page-break-before: always;
+  }
+  .answer-title {
+    text-align:center;
+    font-size:17px;
+    font-weight:bold;
+    color:#1a8a5f;
+    margin-bottom:12px;
+    text-decoration: underline;
+  }
+  ol.alist { padding-left:22px; margin:0 0 14px 0; }
+  ol.alist li { margin-bottom:8px; font-size:14.5px; color:#222; }
+
+  /* UI Footer */
+  footer.ui-footer {
+    text-align: center;
+    padding: 25px;
+    margin-top: 40px;
+    color: #333;
+    font-size: 15px;
+    border-top: 1px solid #ddd;
+    background: #ffffff;
+    font-family: Arial, sans-serif !important;
+  }
+  footer.ui-footer a {
+    color: #1a3c6e;
+    text-decoration: none;
+    font-weight: bold;
+    font-family: Arial, sans-serif !important;
+  }
+
+  @media print {
+    body { background:#fff; padding:0; }
+    .panel, .btnrow, .no-print, h1, .subtitle, footer.ui-footer { display:none !important; }
+    #paperWrap { max-width:none; }
+    #paper { 
+      box-shadow: none; 
+      margin: 0; 
+      width: 100%; 
+      height: 100%;
+      padding: 15mm 15mm 20mm 15mm; 
+      border: 2.5px solid #000 !important; 
+    }
+    
+    #answerSection.print-with-answers {
+      display: block !important;
+    }
+    #answerSection:not(.print-with-answers) {
+      display: none !important;
+    }
+
+    .pdf-footer {
+      position: fixed;
+      bottom: 10mm;
+      left: 15mm;
+      right: 15mm;
+    }
+    @page { size: A4; margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1 class="no-print">ಘಟಕವಾರು ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ರಚನಾ ಟೂಲ್</h1>
+  <div class="subtitle no-print">6ನೇ ತರಗತಿ ಸಿರಿ ಕನ್ನಡ (ಪ್ರಥಮ ಭಾಷೆ) ಭಾಗ-1 ಆಧಾರಿತ | ಶಿಕ್ಷಕರಿಗಾಗಿ[cite: 1]</div>
+
+  <div class="panel panel-1 no-print">
+    <h2>1. ಶಾಲೆ ಮತ್ತು ಪರೀಕ್ಷೆಯ ವಿವರ</h2>
+    <div class="grid">
+      <div class="field">
+        <label>ಶಾಲೆಯ ಹೆಸರು (ಕನ್ನಡ ಅಥವಾ English)</label>
+        <input type="text" id="schoolName" placeholder="ಉದಾ: GHPS Ramasagara / ಸರ್ಕಾರಿ ಪ್ರೌಢಶಾಲೆ">
+      </div>
+      <div class="field">
+        <label>ವಿಷಯ</label>
+        <input type="text" id="subject" value="ಪ್ರಥಮ ಭಾಷೆ ಕನ್ನಡ">
+      </div>
+      <div class="field">
+        <label>ತರಗತಿ</label>
+        <input type="text" id="className" value="6ನೇ ತರಗತಿ" placeholder="ಉದಾ: 6ನೇ ತರಗತಿ">
+      </div>
+      <div class="field">
+        <label>ಶೈಕ್ಷಣಿಕ ವರ್ಷ</label>
+        <input type="text" id="testName" value="2026-27" placeholder="ಉದಾ: 2026-27">
+      </div>
+      <div class="field">
+        <label>ಶಿಕ್ಷಕರ ಹೆಸರು</label>
+        <input type="text" id="teacherName" placeholder="ಶಿಕ್ಷಕರ ಹೆಸರು">
+      </div>
+      <div class="field">
+        <label>ದಿನಾಂಕ</label>
+        <input type="date" id="examDate">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-2 no-print">
+    <h2>2. ಘಟಕ (ಪಾಠ / ಪದ್ಯ) ಆಯ್ಕೆ</h2>
+    <div class="grid">
+      <div class="field">
+        <label>ಭಾಗ</label>
+        <select id="sectionSelect"></select>
+      </div>
+      <div class="field">
+        <label>ಘಟಕ / ಪಾಠ / ಪದ್ಯ</label>
+        <select id="chapterSelect"></select>
+      </div>
+    </div>
+    <div class="hint">ಪಿಡಿಎಫ್ ಪಠ್ಯಪುಸ್ತಕದಲ್ಲಿರುವ ಗದ್ಯ, ಪದ್ಯ ಮತ್ತು ಪೂರಕ ಪಾಠಗಳ ಪಟ್ಟಿಯಿಂದ ಆಯ್ಕೆ ಮಾಡಿ[cite: 1].</div>
+  </div>
+
+  <div class="panel panel-3 no-print">
+    <h2>3. ಒಟ್ಟು ಅಂಕಗಳು</h2>
+    <div class="pill-row" id="marksOptions">
+      <label class="pill" data-val="15"><input type="radio" name="marks" value="15"> 15 ಅಂಕ</label>
+      <label class="pill selected" data-val="20"><input type="radio" name="marks" value="20" checked> 20 ಅಂಕ</label>
+      <label class="pill" data-val="25"><input type="radio" name="marks" value="25"> 25 ಅಂಕ</label>
+    </div>
+    <div class="btnrow">
+      <button onclick="generatePaper()">✅ ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ಸಿದ್ಧಪಡಿಸಿ</button>
+      <button class="secondary" onclick="shuffleQuestions()">🔄 ಪ್ರಶ್ನೆಗಳನ್ನು ಬದಲಿಸಿ</button>
+      <button class="reset" onclick="resetAll()">♻️ ರೀಸೆಟ್</button>
+    </div>
+  </div>
+</div>
+
+<div id="paperWrap">
+  <div id="paper" style="display:none;"></div>
+</div>
+
+<div class="btnrow no-print" id="printBtnRow" style="display:none;">
+  <button onclick="window.print()">🖨️ ಪ್ರಿಂಟ್ ಮಾಡಿ (A4)</button>
+  <button class="secondary" onclick="addCustomQuestion()">➕ ನನ್ನ ಸ್ವಂತ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ</button>
+  <button class="answerBtn" onclick="toggleAnswers()">🔑 ಉತ್ತರಕ್ಕಾಗಿ ಇಲ್ಲಿ ಕ್ಲಿಕ್ ಮಾಡಿ</button>
+  
+  <div class="print-option-box">
+    <input type="checkbox" id="includeAnswersPrint" onchange="updatePrintPreference()">
+    <label for="includeAnswersPrint" style="cursor:pointer;">ಪ್ರಿಂಟ್‌ನಲ್ಲಿ ಉತ್ತರಗಳು ಬೇಕಿದ್ದರೆ ಇಲ್ಲಿ ಟಿಕ್ ಮಾಡಿ (Include Answer Key in Print)</label>
+  </div>
+</div>
+
+<footer class="ui-footer no-print">
+  <strong>SCHOOL RESOURCE CENTER</strong><br>
+  <a href="https://bilingualmediumschools.blogspot.com/" target="_blank">https://bilingualmediumschools.blogspot.com/</a>
+</footer>
+
+<script>
+const DATA = {
+  "ಗದ್ಯ ಭಾಗ": [
+    {
+      no: 1, name: "ದೊಡ್ಡವರ ದಾರಿ", author: "ಬಿ.ಗೋ. ರಮೇಶ್",
+      q1: [
+        {q:"ರಾಜೇಂದ್ರ ಪ್ರಸಾದರು ಭಾರತದ ಎಷ್ಟನೆಯ ರಾಷ್ಟ್ರಪತಿಗಳು?", a:"ರಾಜೇಂದ್ರ ಪ್ರಸಾದರು ಭಾರತದ ಪ್ರಥಮ ರಾಷ್ಟ್ರಪತಿಗಳು."},
+        {q:"ರಾಜೇಂದ್ರ ಪ್ರಸಾದರು ತಾವು ಯಾರ ಸೇವಕ ಎಂದು ಹೇಳಿಕೊಳ್ಳುತ್ತಿದ್ದರು?", a:"ತಾವು ಜನರ ಸೇವಕ ಎಂದು ಹೇಳಿಕೊಳ್ಳುತ್ತಿದ್ದರು."},
+        {q:"ಪುಸ್ತಕದ ಪುಟಗಳನ್ನು ಹರಿದ ಮಕ್ಕಳಿಗೆ ಪ್ರಸಾದರು ಏನನ್ನು ಕೊಟ್ಟರು?", a:"ಹರಿದ ಪುಟಗಳ ಸಂಖ್ಯೆಗೆ ಅನುಗುಣವಾಗಿ ಕಾಸು ಕೊಟ್ಟರು."},
+        {q:"ಜಾಮಿಯಾ ಮಿಲಿಯಾ ವಿಶ್ವವಿದ್ಯಾಲಯ ಎಲ್ಲಿದೆ?", a:"ಜಾಮಿಯಾ ಮಿಲಿಯಾ ದೆಹಲಿಯಲ್ಲಿದೆ."},
+        {q:"ಜಾಕಿರ್ ಹುಸೇನರು ಯಾವ ವಿಶ್ವವಿದ್ಯಾಲಯದ ಕುಲಪತಿಗಳಾಗಿದ್ದರು?", a:"ಜಾಮಿಯಾ ಮಿಲಿಯಾ ವಿಶ್ವವಿದ್ಯಾಲಯದ ಕುಲಪತಿಗಳಾಗಿದ್ದರು."}
+      ],
+      q2: [
+        {q:"ರಾಜೇಂದ್ರ ಪ್ರಸಾದರ ವ್ಯಕ್ತಿತ್ವವನ್ನು ಸಂಕ್ಷಿಪ್ತವಾಗಿ ವಿವರಿಸಿ.", a:"ಉನ್ನತ ಸ್ಥಾನದಲ್ಲಿದ್ದರೂ ಸರಳ ಜೀವನ ನಡೆಸಿದವರು; ಕೋಪವನ್ನು ಹತ್ತಿಕ್ಕಬಲ್ಲವರಾಗಿದ್ದು ಬಾಲ್ಯದಿಂದಲೂ ಶಿಸ್ತು, ಸಂಯಮ ಮೈಗೂಡಿಸಿಕೊಂಡಿದ್ದರು."},
+        {q:"ಮಕ್ಕಳಿಗೆ ಪುಸ್ತಕದ ಬಗ್ಗೆ ಪ್ರಸಾದರು ಏನೆಂದು ತಿಳಿಸಿದರು?", a:"ಪುಸ್ತಕಗಳು ಜ್ಞಾನ ಭಂಡಾರ, ತಿಳಿವಳಿಕೆ ಹೆಚ್ಚಿಸುವ ಆಕರಗಳು; ಪುಟ ಹರಿಯುವುದು ಒಳ್ಳೆಯ ಅಭ್ಯಾಸವಲ್ಲ ಎಂದು ತಿಳಿಸಿದರು."},
+        {q:"ಜಾಕಿರ್ ಹುಸೇನರು ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಶಿಸ್ತಿನ ಬಗ್ಗೆ ಏನು ಹೇಳುತ್ತಿದ್ದರು?", a:"ವಿದ್ಯಾರ್ಥಿಗಳು ಶುಚಿಯಾದ ಬಟ್ಟೆ ಧರಿಸಿ, ಬೂಟುಗಳಿಗೆ ಪಾಲಿಶ್ ಮಾಡಿಕೊಂಡು ಬರಬೇಕೆಂದು ಹೇಳುತ್ತಿದ್ದರು."},
+        {q:"ಬೂಟ್ ಪಾಲಿಶ್ ಮಾಡುವವನ ವೇಷದಲ್ಲಿ ಜಾಕಿರ್ ಹುಸೇನ್ ಏನು ಮಾಡಿದರು?", a:"ವಿದ್ಯಾರ್ಥಿಗಳ ಎದುರಿಗೇ ಆ ವೇಷ ಧರಿಸಿ ಕುಳಿತು, ಶಿಸ್ತು ಪಾಲಿಸದಿದ್ದ ಬಗ್ಗೆ ಅವರಿಗೆ ಅರಿವು ಮೂಡಿಸಿದರು."}
+      ],
+      q4: [
+        {q:"ಪುಸ್ತಕದ ಪುಟ ಹರಿದ ಮಕ್ಕಳ ಕುರಿತ ಘಟನೆಯನ್ನು ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿವರಿಸಿ.", a:"ಮನೆಗೆ ಬಂದ ಪ್ರಸಾದರು ಪುಸ್ತಕದ ಪುಟಗಳು ಹರಿದಿರುವುದನ್ನು ಕಂಡರೂ ಮಕ್ಕಳನ್ನು ಶಿಕ್ಷಿಸದೆ, ಹರಿದ ಪುಟಗಳಿಗೆ ಅನುಗುಣವಾಗಿ ಕಾಸು ಕೊಟ್ಟರು. ನಂತರ ಪುಸ್ತಕಗಳು ಜ್ಞಾನಭಂಡಾರವೆಂದೂ, ಪುಟ ಹರಿಯುವುದು ಸರಿಯಲ್ಲವೆಂದೂ ತಿಳಿಸಿ, ಮತ್ತೆಂದೂ ಹಾಗೆ ಮಾಡುವುದಿಲ್ಲವೆಂದು ಮಕ್ಕಳಿಂದ ಪ್ರಮಾಣ ಮಾಡಿಸಿಕೊಂಡರು."},
+        {q:"ಜಾಕಿರ್ ಹುಸೇನರು ವಿದ್ಯಾರ್ಥಿಗಳಲ್ಲಿ ಶಿಸ್ತು ಮೂಡಿಸಿದ ರೀತಿಯನ್ನು ವಿವರಿಸಿ.", a:"ಶುಚಿಯಾದ ಬಟ್ಟೆ, ಪಾಲಿಶ್ ಮಾಡಿದ ಬೂಟು ಧರಿಸಬೇಕೆಂದು ಹೇಳಿದರೂ ಪಾಲಿಸದ ವಿದ್ಯಾರ್ಥಿಗಳ ಎದುರಿಗೆ ಒಂದು ದಿನ ಜಾಕಿರ್ ಹುಸೇನರೇ ಬೂಟ್ ಪಾಲಿಶ್ ಮಾಡುವವನ ವೇಷ ಧರಿಸಿ ಕುಳಿತಿದ್ದನ್ನು ಕಂಡು ವಿದ್ಯಾರ್ಥಿಗಳು ನಾಚಿಕೆಪಟ್ಟು, ಅಂದಿನಿಂದ ಶಿಸ್ತಿನಿಂದ ಬರತೊಡಗಿದರು."},
+        {q:"'ದೊಡ್ಡವರ ದಾರಿ' ಪಾಠದ ಸಾರಾಂಶವನ್ನು ನಿಮ್ಮ ಮಾತುಗಳಲ್ಲಿ ಬರೆಯಿರಿ.", a:"ಈ ಪಾಠವು ಡಾ. ರಾಜೇಂದ್ರ ಪ್ರಸಾದ್ ಮತ್ತು ಡಾ. ಜಾಕಿರ್ ಹುಸೇನ್ ಅವರ ಜೀವನದ ಘಟನೆಗಳ ಮೂಲಕ ಪ್ರಾಮಾಣಿಕತೆ, ಶಿಸ್ತು ಮತ್ತು ದೊಡ್ಡವರ ಸಜ್ಜನಿಕೆಯ ಮಹತ್ವವನ್ನು ತಿಳಿಸುತ್ತದೆ."}
+      ]
+    },
+    {
+      no: 2, name: "ಗಂಧರ್ವಸೇನ!", author: "ಸಮಿತಿ ರಚನೆ",
+      q1: [
+        {q:"ಮಂತ್ರಿ ಒಡ್ಡೋಲಗದಲ್ಲಿ ಗಟ್ಟಿಯಾಗಿ ಅಳುತ್ತಾ ಬಂದಾಗ ಏನೆಂದು ಉದ್ಗರಿಸಿದನು?", a:"'ಮಹಾರಾಜರೇ ಗಂಧರ್ವಸೇನರು ತೀರಿಕೊಂಡರಂತೆ' ಎಂದು ಉದ್ಗರಿಸಿದನು."},
+        {q:"ಗಂಧರ್ವಸೇನ ಯಾರೆಂದು ಕೊನೆಗೆ ತಿಳಿದುಬಂತು?", a:"ಗಂಧರ್ವಸೇನ ಮಡಿವಾಳ್ತಿಯ ಪ್ರೀತಿಯ ಕತ್ತೆ ಎಂದು ತಿಳಿದುಬಂತು."},
+        {q:"ರಾಣಿಯ ಸೇವಕಿ ಎಂಥ ಬುದ್ಧಿಯುಳ್ಳವಳು?", a:"ರಾಣಿಯ ಸೇವಕಿ ಚುರುಕು ಬುದ್ಧಿಯುಳ್ಳವಳು."},
+        {q:"ಮಂತ್ರಿ ಅರಮನೆಗೆ ಬಂದು ರಾಜನ ಕಾಲಿಗೆ ಬಿದ್ದು ಏನೆಂದು ಹೇಳಿದ?", a:"ಗಂಧರ್ವಸೇನ ಎಂಬುದು ಮಡಿವಾಳ್ತಿಯ ಪ್ರೀತಿಯ ಕತ್ತೆ ಎಂದು ನಿಜಾಂಶ ಹೇಳಿದ."},
+        {q:"ಅಂತಃಪುರ ಇದರ ಅರ್ಥವೇನು?", a:"ಅಂತಃಪುರ ಎಂದರೆ ರಾಣಿವಾಸ ಎಂದರ್ಥ."}
+      ],
+      q2: [
+        {q:"ಮಂತ್ರಿ ಅಳುತ್ತಾ ರಾಜನ ಬಳಿ ಬಂದ ಪ್ರಸಂಗವನ್ನು ವಿವರಿಸಿ.", a:"ಮಂತ್ರಿ ಕಣ್ಣೀರು ಸುರಿಸುತ್ತಾ 'ಗಂಧರ್ವಸೇನರು ತೀರಿಕೊಂಡರಂತೆ' ಎಂದು ಹೇಳಿದಾಗ, ರಾಜ-ರಾಣಿಯರೂ ದುಃಖಿಸಿ ಇಡೀ ರಾಜ್ಯದಲ್ಲಿ ಶೋಕಾಚರಣೆಗೆ ಆಜ್ಞಾಪಿಸಿದನು."},
+        {q:"ಗಂಧರ್ವಸೇನ ಯಾರೆಂದು ತಿಳಿಯಲು ಮಂತ್ರಿ ಏನು ಮಾಡಿದನು?", a:"ಮಂತ್ರಿ ಮುಖ್ಯಸ್ಥ, ಪಡೆಯ ಮುಖ್ಯಸ್ಥ, ಅವನ ಹೆಂಡತಿಯನ್ನು ವಿಚಾರಿಸುತ್ತಾ ಹೋದನು."},
+        {q:"ರಾಣಿಯ ಸೇವಕಿ ಗಂಧರ್ವಸೇನನ ಬಗ್ಗೆ ಏನೆಂದು ಆಲೋಚನೆ ಮಾಡಿದಳು?", a:"ರಾಜ-ರಾಣಿಯರಿಗೂ ಗಂಧರ್ವಸೇನನಿಗೂ ಏನು ಸಂಬಂಧ ಎಂದು ಆತಂಕದಿಂದ ಆಲೋಚಿಸಿದಳು."},
+        {q:"ಮಡಿವಾಳ್ತಿ ಗಂಧರ್ವಸೇನನ ಬಗ್ಗೆ ಏನೆಂದು ಹೇಳಿದಳು?", a:"ಗಂಧರ್ವಸೇನ ತನ್ನ ಪ್ರೀತಿಯ ಕತ್ತೆ, ಮಗನಿಗಿಂತಲೂ ಹೆಚ್ಚಾಗಿ ಅದನ್ನು ಮುದ್ದಿನಿಂದ ಬೆಳೆಸಿದ್ದಾಗಿ ಹೇಳಿದಳು."}
+      ],
+      q4: [
+        {q:"ಗಂಧರ್ವಸೇನ ಯಾರೆಂದು ತಿಳಿಯಲು ಮಂತ್ರಿ ಪಟ್ಟ ಪ್ರಯತ್ನಗಳನ್ನು ವಿವರಿಸಿ.", a:"ಮಂತ್ರಿ ಮುಖ್ಯಸ್ಥ, ಪಡೆಯ ಮುಖ್ಯಸ್ಥ, ಅವನ ಹೆಂಡತಿಯ ಮೂಲಕ ಹುಡುಕುತ್ತಾ ಕೊನೆಗೆ ಮಡಿವಾಳ್ತಿಯ ಬಳಿ ತಲುಪಿದ; ಆಕೆ ಅದು ತನ್ನ ಪ್ರೀತಿಯ ಕತ್ತೆ ಎಂದು ಹೇಳಿದಾಗ ಸತ್ಯ ಬಯಲಾಯಿತು."},
+        {q:"'ಗಂಧರ್ವಸೇನ!' ಪಾಠದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ಒಬ್ಬ ಮಂತ್ರಿ ಸುಳ್ಳು ಸುದ್ದಿ ಹಬ್ಬಿಸಿ ಇಡೀ ಆಸ್ಥಾನ ಶೋಕಿಸುವಂತೆ ಮಾಡುತ್ತಾನೆ. ವಿಚಾರಣೆಯ ಕೊನೆಯಲ್ಲಿ ಗಂಧರ್ವಸೇನ ಎಂಬುದು ಮಡಿವಾಳ್ತಿಯ ಕತ್ತೆಯ ಹೆಸರೆಂದು ತಿಳಿದು ಎಲ್ಲರೂ ನಗುತ್ತಾ ಸಮಾಧಾನಗೊಳ್ಳುತ್ತಾರೆ."},
+        {q:"ರಾಜನ ಒಡ್ಡೋಲಗದಲ್ಲಿ ನಡೆದ ಪ್ರಸಂಗವನ್ನು ವಿವರಿಸಿ.", a:"ಮಾತಿನ ಶೈಲಿಯಲ್ಲಿ ಸ್ಪಷ್ಟತೆ ಇಲ್ಲದಿದ್ದರೆ ಎಂಥ ಗೊಂದಲ ಉಂಟಾಗಬಹುದು ಎಂಬುದನ್ನು ಈ ಪ್ರಸಂಗ ತಿಳಿಸುತ್ತದೆ; ಸ್ಪಷ್ಟ ಸಂವಹನದ ಮಹತ್ವವನ್ನು ಇದು ಸಾರುತ್ತದೆ."}
+      ]
+    },
+    {
+      no: 3, name: "ಕೃಷ್ಣ - ಸುಧಾಮ (ನಾಟಕ)", author: "ವಿ.ಎಸ್. ಶಿರಹಟ್ಟಿಮಠ",
+      q1: [
+        {q:"ಸುಧಾಮ ಯಾವುದನ್ನು ಮಾನವಧರ್ಮ ಎನ್ನುತ್ತಾನೆ?", a:"ಜೀವನದಲ್ಲಿ ಬಂದದ್ದನ್ನು ಅನುಭವಿಸಲೇಬೇಕು ಎಂಬುದನ್ನು ಮಾನವಧರ್ಮ ಎನ್ನುತ್ತಾನೆ."},
+        {q:"ಸುಧಾಮನ ಪತ್ನಿ ಯಾರ ಬಳಿ ಸಹಾಯ ಕೇಳಲು ಹೇಳುತ್ತಾಳೆ?", a:"ಪರಮ ಮಿತ್ರ ಕೃಷ್ಣನ ಬಳಿ ಸಹಾಯ ಕೇಳಲು ಹೇಳುತ್ತಾಳೆ."},
+        {q:"ಸುಧಾಮನ ಕಣ್ಣಲ್ಲಿ ಆನಂದದ ಕಣ್ಣೀರು ಏಕೆ ಬಂತು?", a:"ಬಡತನದಿಂದ ನೊಂದ ಸುಧಾಮ ಕೃಷ್ಣನನ್ನು ನೆನೆದು ಆನಂದದ ಕಣ್ಣೀರು ಸುರಿಸಿದ."},
+        {q:"ಮನೆಗೆ ಮರಳಿದ ಸುಧಾಮನು ಏನನ್ನು ಕಂಡು ಆಶ್ಚರ್ಯಪಟ್ಟನು?", a:"ತನ್ನ ಗುಡಿಸಲಿನ ಜಾಗದಲ್ಲಿಯೇ ಅರಮನೆಯಂತಹ ಸುಂದರ ಮನೆ ನಿರ್ಮಾಣವಾಗಿರುವುದನ್ನು ಕಂಡನು."},
+        {q:"ಸುಧಾಮನ ಮನೆಯನ್ನು ಕಟ್ಟಿಸಿಕೊಟ್ಟವರು ಯಾರು?", a:"ಸುಧಾಮನ ಸ್ನೇಹಿತ ಶ್ರೀಕೃಷ್ಣನೇ ಮನೆ ಕಟ್ಟಿಸಿಕೊಟ್ಟನು."}
+      ],
+      q2: [
+        {q:"ಸುಧಾಮ ಮತ್ತು ಕೃಷ್ಣ ಗುರುಕುಲದಲ್ಲಿ ಕಳೆದ ದಿನಗಳನ್ನು ಹೇಗೆ ನೆನಪಿಸಿಕೊಂಡರು?", a:"ಗುರುಕುಲದಲ್ಲಿ ಒಟ್ಟಿಗೆ ಊಟ ಮಾಡುತ್ತಿದ್ದುದು, ಕಲಿಯುತ್ತಿದ್ದುದು, ಕಟ್ಟಿಗೆ ತರಲು ಹೋಗುತ್ತಿದ್ದುದನ್ನು ನೆನಪಿಸಿಕೊಂಡರು."},
+        {q:"ಸುಧಾಮನ ಪತ್ನಿ ಗಂಡನಿಗೆ ಏನೆಂದು ಸಲಹೆ ನೀಡಿದಳು?", a:"ಬಡತನದಿಂದ ಸಂಕೋಚಪಡುತ್ತಿದ್ದ ಗಂಡನಿಗೆ, ಶ್ರೀಮಂತ ಮತ್ತು ಪ್ರೀತಿಯುಳ್ಳ ಸ್ನೇಹಿತ ಕೃಷ್ಣನ ಬಳಿ ಹೋಗಿ ಸಹಾಯ ಕೇಳುವಂತೆ ಸಲಹೆ ನೀಡಿದಳು."},
+        {q:"ಸುಧಾಮ ಕೃಷ್ಣನ ಬಳಿ ಸಹಾಯ ಕೇಳಲು ಏಕೆ ಹಿಂಜರಿದನು?", a:"ಬಡವನಾದವನು ದೊಡ್ಡವರ ಮನೆಗೆ ಸಹಾಯ ಕೇಳಲು ಹೋಗಬಾರದೆಂಬ ಸ್ವಾಭಿಮಾನದಿಂದ ಹಿಂಜರಿದನು."},
+        {q:"ಕೃಷ್ಣನು ಸುಧಾಮನನ್ನು ಬರಮಾಡಿಕೊಂಡ ರೀತಿಯನ್ನು ವಿವರಿಸಿ.", a:"ಕೃಷ್ಣನು ಸುಧಾಮನನ್ನು ಕಂಡ ಕೂಡಲೇ ಆಶ್ಚರ್ಯ ಮತ್ತು ಸಂತೋಷದಿಂದ ಬರಮಾಡಿಕೊಂಡು, ವಿಶ್ರಾಂತಿ, ಊಟದ ವ್ಯವಸ್ಥೆ ಮಾಡಿಸಿದನು."}
+      ],
+      q4: [
+        {q:"ಕೃಷ್ಣ-ಸುಧಾಮರ ಸ್ನೇಹದ ಕುರಿತು ನಾಟಕದ ಆಧಾರದಲ್ಲಿ ಬರೆಯಿರಿ.", a:"ಕೃಷ್ಣ ಮತ್ತು ಸುಧಾಮ ಗುರುಕುಲದ ಒಡನಾಡಿ ಗೆಳೆಯರು. ಬಡತನದಲ್ಲಿದ್ದ ಸುಧಾಮ ಹಿಂಜರಿಕೆಯಿಂದಲೇ ಕೃಷ್ಣನಲ್ಲಿಗೆ ಬಂದಾಗ, ಕೃಷ್ಣ ಪ್ರೀತಿಯಿಂದ ಬರಮಾಡಿಕೊಂಡು ಸತ್ಕರಿಸಿದ. ಸುಧಾಮ ಏನನ್ನೂ ಕೇಳದಿದ್ದರೂ ಅವನ ಮನದ ಇಂಗಿತ ಅರಿತು ಎಲ್ಲ ರೀತಿಯ ಸಹಾಯ ಮಾಡಿದ."},
+        {q:"ಸುಧಾಮ ದ್ವಾರಕೆಗೆ ಹೋಗಿ ಕೃಷ್ಣನನ್ನು ಭೇಟಿಯಾದ ಸಂದರ್ಭವನ್ನು ವಿವರಿಸಿ.", a:"ಹೆಂಡತಿಯ ಒತ್ತಾಯದ ಮೇರೆಗೆ ದ್ವಾರಕೆಗೆ ಹೋದ ಸುಧಾಮ ಕೃಷ್ಣನನ್ನು ಕಂಡ ಕೂಡಲೇ ಆನಂದಬಾಷ್ಪ ಸುರಿಸಿದ. ಕೃಷ್ಣ ಆದರದಿಂದ ಬರಮಾಡಿಕೊಂಡು ಗುರುಕುಲದ ನೆನಪುಗಳನ್ನು ಮೆಲುಕುಹಾಕಿ, ಸುಧಾಮ ತಂದ ಅವಲಕ್ಕಿಯನ್ನು ಪ್ರೀತಿಯಿಂದ ಸ್ವೀಕರಿಸಿ ತಿಂದ."},
+        {q:"'ಕೃಷ್ಣ-ಸುಧಾಮ' ನಾಟಕದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ಬಡ ಬ್ರಾಹ್ಮಣ ಸುಧಾಮ ತನ್ನ ಬಾಲ್ಯ ಸ್ನೇಹಿತ ಕೃಷ್ಣನ ಬಳಿ ಸಹಾಯ ಕೇಳಲು ಹೋಗುತ್ತಾನೆ; ಏನನ್ನೂ ಕೇಳದಿದ್ದರೂ ಕೃಷ್ಣ ಅವನ ಬಡತನ ನೀಗಿಸಿ ಸಂಪದ್ಭರಿತ ಮನೆ ಕಟ್ಟಿಸಿಕೊಡುತ್ತಾನೆ. ಇದು ನಿಜವಾದ ಸ್ನೇಹದ ಮಹತ್ವ ಸಾರುವ ನಾಟಕ."}
+      ]
+    },
+    {
+      no: 4, name: "ಡಾ. ರಾಜಕುಮಾರ್", author: "ಡಾ. ಎಚ್.ಎಸ್. ಸತ್ಯನಾರಾಯಣ",
+      q1: [
+        {q:"ರಾಜಕುಮಾರ್ ಅವರ ಮೊದಲ ಹೆಸರೇನು?", a:"ರಾಜಕುಮಾರ್ ಅವರ ಮೊದಲ ಹೆಸರು ಮುತ್ತುರಾಜ."},
+        {q:"ರಾಜಕುಮಾರ್ ಅವರ ಜನ್ಮಸ್ಥಳ ಯಾವುದು?", a:"ಗಾಜನೂರು ಅವರ ಜನ್ಮಸ್ಥಳ."},
+        {q:"ರಾಜಕುಮಾರ್ ಅವರ ತಂದೆ-ತಾಯಿ ಯಾರು?", a:"ತಂದೆ ಪುಟ್ಟಸ್ವಾಮಯ್ಯ, ತಾಯಿ ಲಕ್ಷ್ಮಮ್ಮ."},
+        {q:"ನಾಯಕ ನಟರಾಗಿ ರಾಜಕುಮಾರ್‌ರವರು ನಟಿಸಿದ ಮೊದಲ ಚಿತ್ರ ಯಾವುದು?", a:"ಬೇಡರ ಕಣ್ಣಪ್ಪ ಮೊದಲ ಚಿತ್ರ."},
+        {q:"ಕರ್ನಾಟಕ ಸರ್ಕಾರ ರಾಜಕುಮಾರ್ ಅವರಿಗೆ ನೀಡಿದ ಅತ್ಯುಚ್ಚ ಪುರಸ್ಕಾರ ಯಾವುದು?", a:"ಕರ್ನಾಟಕ ರತ್ನ ಪ್ರಶಸ್ತಿ."}
+      ],
+      q2: [
+        {q:"ಮೈಸೂರು ವಿಶ್ವವಿದ್ಯಾಲಯ ರಾಜಕುಮಾರ್ ಅವರಿಗೆ ಯಾವ ಪದವಿ ನೀಡಿತು?", a:"ಗೌರವ ಡಾಕ್ಟರೇಟ್ ಪದವಿ ನೀಡಿತು."},
+        {q:"ಯಾವ ಚಿತ್ರದ ಗಾಯನಕ್ಕೆ ರಾಜಕುಮಾರ್ ಅವರಿಗೆ ರಾಷ್ಟ್ರ ಪ್ರಶಸ್ತಿ ದೊರೆಯಿತು?", a:"ಜೀವನಚೈತ್ರ ಚಿತ್ರದ 'ನಾದಮಯ ಈ ಲೋಕವೆಲ್ಲಾ ನಾದಮಯ' ಗೀತೆಗೆ ರಾಷ್ಟ್ರ ಪ್ರಶಸ್ತಿ ದೊರೆಯಿತು."},
+        {q:"ರಾಜಕುಮಾರ್ ಅವರ ಬಾಲ್ಯ ಜೀವನ ಹೇಗಿತ್ತು?", a:"ಬಡತನ, ಹಸಿವು, ಕಷ್ಟಗಳ ನಡುವೆಯೇ ಬಾಲ್ಯ ಕಳೆಯಿತು; ರಂಗಭೂಮಿಯಲ್ಲಿಯೇ ಬೆಳೆದರು."},
+        {q:"ರಾಜಕುಮಾರ್ ಅವರ ಕುಟುಂಬವು ಚಲನಚಿತ್ರ ಕ್ಷೇತ್ರಕ್ಕೆ ನೀಡಿದ ಕೊಡುಗೆ ಏನು?", a:"ಪತ್ನಿ ಪಾರ್ವತಮ್ಮ ನಿರ್ಮಾಪಕಿಯಾಗಿ, ಮಕ್ಕಳಾದ ರಾಘವೇಂದ್ರ, ಶಿವರಾಜಕುಮಾರ್, ಪುನೀತ್ ರಾಜಕುಮಾರ್ ನಟ-ಗಾಯಕರಾಗಿ ಕೊಡುಗೆ ನೀಡಿದ್ದಾರೆ."}
+      ],
+      q4: [
+        {q:"ಡಾ. ರಾಜಕುಮಾರ್ ಅವರ ಬಾಲ್ಯ ಜೀವನವನ್ನು ಪರಿಚಯಿಸಿ.", a:"ಮುತ್ತುರಾಜ್ ಎಂಬ ಹೆಸರಿನಿಂದ ಜನಿಸಿದ ರಾಜಕುಮಾರ್ ಬಡತನದ ಪರಿಸರದಲ್ಲಿ ಬೆಳೆದರು. ತಂದೆ ರಂಗಕಲಾವಿದರಾಗಿದ್ದರಿಂದ ಬಾಲ್ಯದಿಂದಲೇ ರಂಗಭೂಮಿಯ ಒಡನಾಟ ದೊರೆಯಿತು. ಗುಬ್ಬಿ ವೀರಣ್ಣನವರ ನಾಟಕ ಕಂಪನಿಯಲ್ಲಿ ಸಣ್ಣಪುಟ್ಟ ಪಾತ್ರಗಳಿಂದ ಪ್ರಾರಂಭಿಸಿದರು."},
+        {q:"ರಾಜಕುಮಾರ್ ಅವರ ಸಾಧನೆಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ ಬರೆಯಿರಿ.", a:"1954ರಲ್ಲಿ ಬೇಡರ ಕಣ್ಣಪ್ಪ ಚಿತ್ರದ ಮೂಲಕ ಚಿತ್ರರಂಗ ಪ್ರವೇಶಿಸಿ ನೂರಾರು ಚಿತ್ರಗಳಲ್ಲಿ ನಟಿಸಿದರು; ಗಾಯಕರಾಗಿಯೂ ಮಿಂಚಿದರು. ಪದ್ಮಭೂಷಣ, ದಾದಾ ಸಾಹೇಬ್ ಫಾಳ್ಕೆ, ಕರ್ನಾಟಕ ರತ್ನ ಸೇರಿದಂತೆ ಅನೇಕ ಪ್ರಶಸ್ತಿಗಳನ್ನು ಪಡೆದರು."},
+        {q:"ಡಾ. ರಾಜಕುಮಾರ್ ಅವರ ಹೃದಯ ಸಂಪನ್ನತೆಗೆ ಉದಾಹರಣೆಗಳನ್ನು ನೀಡಿ ವಿವರಿಸಿ.", a:"ಅಶಕ್ತ ಕಲಾವಿದರಿಗಾಗಿ ರಸಸಂಜೆ ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ನಡೆಸಿ ನೆರವು ನೀಡಿದರು; ಬಡತನದಲ್ಲಿ ಬೆಳೆದ ಅವರಿಗೆ ಹಸಿವಿನ ಬೆಲೆ ಚೆನ್ನಾಗಿ ತಿಳಿದಿತ್ತು; ಲೆಕ್ಕವಿಲ್ಲದಷ್ಟು ಕಲಾವಿದರಿಗೆ, ಸಂಘ ಸಂಸ್ಥೆಗಳಿಗೆ ಆರ್ಥಿಕ ನೆರವು ನೀಡಿದರು."}
+      ]
+    }
+  ],
+
+  "ಪದ್ಯ ಭಾಗ": [
+    {
+      no: 1, name: "ಬೇಸಿಗೆ", author: "ಬಿ.ಆರ್. ಲಕ್ಷ್ಮಣರಾವ್",
+      q1: [
+        {q:"ಸೂರ್ಯ ಏಕೆ ದುಡಿಯುತ್ತಿದ್ದಾನೆ ಎಂದು ಕವಿ ಹೇಳುತ್ತಾರೆ?", a:"ಮೋಡ ಕೂಡಿಸಲು, ಇಳೆಗೆ ಮಳೆ ತರಲು ಸೂರ್ಯ ದುಡಿಯುತ್ತಿದ್ದಾನೆ."},
+        {q:"ಭೂಮಿಯ ಪೋಷಕ ಯಾರು?", a:"ಸೂರ್ಯನೇ ಭೂಮಿಯ ಪೋಷಕ."},
+        {q:"ಸೂರ್ಯ ಮರೆಯದೆ ಯಾವ ಕರ್ತವ್ಯ ಮಾಡುವನು?", a:"ಬೆಳಕ ನೀಡುವುದು, ಬಿಸಿಯನ್ನೂಡುವುದು ಮರೆಯದ ಕರ್ತವ್ಯ."},
+        {q:"ಬಿರು ಬಿಸಿಲಿಗೆ ಯಾವುವು ಕಂಗಾಲಾಗಿಲ್ಲ?", a:"ಮರಗಿಡಗಳು ಬಿರು ಬಿಸಿಲಿಗೆ ಕಂಗಾಲಾಗಿಲ್ಲ; ಚಿಗುರು, ಹೂ, ಹಣ್ಣುಗಳಿಂದ ರಂಗಾಗಿವೆ."},
+        {q:"ಸೂರ್ಯನಿಂದ ಮಕ್ಕಳು ಏನನ್ನು ಕಲಿಯಬೇಕು ಎಂದು ಕವಿ ಹೇಳುತ್ತಾರೆ?", a:"ಕಷ್ಟಗಳು ಬಂದರೂ ಕರ್ತವ್ಯ ಮರೆಯದೆ ನಲಿಯುತ್ತ, ಬಾಳಿ ಧನ್ಯತೆ ಗಳಿಸುವುದನ್ನು ಕಲಿಯಬೇಕು."}
+      ],
+      q2: [
+        {q:"ಬೇಸಿಗೆಯಲ್ಲಿ ಮರಗಿಡಗಳ ಸ್ಥಿತಿ ಹೇಗಿದೆ ಎಂದು ಕವಿ ವರ್ಣಿಸಿದ್ದಾರೆ?", a:"ಬಿರುಬಿಸಿಲಿನಲ್ಲಿಯೂ ಮರಗಿಡಗಳು ಬಳಲದೆ, ಚಿಗುರು ಹೂವು ಬಿಟ್ಟು, ಹಣ್ಣುಗಳಿಂದ ರಂಗಾಗಿ ಸಂಭ್ರಮದಲ್ಲಿವೆ ಎಂದು ಕವಿ ವರ್ಣಿಸುತ್ತಾರೆ."},
+        {q:"ಸೂರ್ಯನ ಮೇಲೆ ಜನರು ಏಕೆ ಆರೋಪ ಮಾಡಬಾರದು ಎಂದು ಕವಿ ಹೇಳುತ್ತಾರೆ?", a:"ಸೂರ್ಯ ತನ್ನ ಕರ್ತವ್ಯ ಮಾಡುತ್ತಿದ್ದಾನೆಯೇ ಹೊರತು ಯಾರ ಮೇಲೂ ಕೋಪದಿಂದ ಬಿಸಿಲು ಕೊಡುತ್ತಿಲ್ಲ; ಆದ್ದರಿಂದ ಆರೋಪ ಮಾಡಬಾರದು ಎನ್ನುತ್ತಾರೆ."},
+        {q:"ಪ್ರಕೃತಿಯಂತೆ ನಲಿಯುವುದು ಎಂದರೇನು ಎಂದು ಕವಿ ಸೂಚಿಸುತ್ತಾರೆ?", a:"ಕಷ್ಟಗಳು ಬಂದರೂ ಕರ್ತವ್ಯ ಮರೆಯದೆ, ಸಂತಸದಿಂದ ಬಾಳಿ ಧನ್ಯತೆ ಗಳಿಸುವುದೇ ಪ್ರಕೃತಿಯಂತೆ ನಲಿಯುವುದು."}
+      ],
+      q4: [
+        {q:"'ಬೇಸಿಗೆ' ಪದ್ಯದ ಸಾರಾಂಶವನ್ನು ನಿಮ್ಮ ಮಾತುಗಳಲ್ಲಿ ಬರೆಯಿರಿ.", a:"ಬೇಸಿಗೆಯ ಬಿಸಿಲಿನಲ್ಲಿಯೂ ಸೂರ್ಯ ತನ್ನ ಕರ್ತವ್ಯವನ್ನು ಮರೆಯದೆ ನಿರ್ವಹಿಸುತ್ತಾನೆ; ಭೂಮಿಗೆ ಬೆಳಕು, ಶಾಖ ನೀಡಿ ಮಳೆ ತರಲು ಶ್ರಮಿಸುತ್ತಾನೆ. ಮಾನವರೂ ಕಷ್ಟಗಳ ನಡುವೆ ಕರ್ತವ್ಯ ಮರೆಯದೆ ಬಾಳಬೇಕೆಂಬ ಸಂದೇಶ ಇದರಲ್ಲಿದೆ."},
+        {q:"ಸೂರ್ಯನ ಕರ್ತವ್ಯನಿಷ್ಠೆಯನ್ನು ಕುರಿತು ಪದ್ಯದ ಆಧಾರದಲ್ಲಿ ವಿವರಿಸಿ.", a:"ಸೂರ್ಯ ಎಂದೂ ವಿಶ್ರಾಂತಿ ಪಡೆಯದೆ ಭೂಮಿಗೆ ಬೆಳಕು-ಶಾಖ ನೀಡುತ್ತಾ, ಮೋಡ ಕೂಡಿಸಿ ಮಳೆ ತರಲು ದುಡಿಯುತ್ತಾನೆ; ಇದೇ ಅವನ ಕರ್ತವ್ಯನಿಷ್ಠೆ."},
+        {q:"ಬೇಸಿಗೆಯಲ್ಲಿಯೂ ಪ್ರಕೃತಿ ಸಂಭ್ರಮದಿಂದ ಇರುವುದನ್ನು ಪದ್ಯದ ಆಧಾರದಲ್ಲಿ ವಿವರಿಸಿ.", a:"ಬಿರುಬಿಸಿಲಿನಲ್ಲಿಯೂ ಮರಗಿಡಗಳು ಚಿಗುರಿ, ಹೂ ಬಿಟ್ಟು, ಹಣ್ಣು ಬಿಟ್ಟು ಸಂಭ್ರಮದಿಂದಿವೆ ಎಂಬುದನ್ನು ಕವಿ ವರ್ಣಿಸುತ್ತ, ಕಷ್ಟದಲ್ಲಿಯೂ ನಲಿಯುತ್ತ ಕರ್ತವ್ಯ ಮಾಡುವಂತೆ ಪ್ರೇರೇಪಿಸುತ್ತಾರೆ."}
+      ]
+    },
+    {
+      no: 2, name: "ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ ಪುಟ್ಟಿ", author: "ಸಿ.ಎಂ. ಗೋವಿಂದರೆಡ್ಡಿ",
+      q1: [
+        {q:"ಪುಟ್ಟಿಗೆ ಯಾರ ಹಾಗೆ ಹಾರುವ ಮನಸ್ಸಿತ್ತು?", a:"ಹಕ್ಕಿಯ ಹಾಗೆ ಹಾರುವ ಮನಸ್ಸಿತ್ತು."},
+        {q:"ಚಂದ್ರನ ಬಿಟ್ಟು ಮೇಲೆ ಹಾರಿದ ಪುಟ್ಟಿ ಎಲ್ಲಿಗೆ ಸೇರಿದಳು?", a:"ಪುಟ್ಟಿ ಮಂಗಳ ಗ್ರಹಕ್ಕೆ ಸೇರಿದಳು."},
+        {q:"ಪುಟ್ಟಿ ಯೋಗಿಗೆ ಏನೆಂದು ಕೇಳಿದಳು?", a:"'ನೀನು ಹೇಗೆ ಇಲ್ಲಿಗೆ ಬಂದೆ?' ಎಂದು ಕೇಳಿದಳು."},
+        {q:"ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ ಬರ ಏಕೆ ಬಂದಿತು?", a:"ಜನರು ಮರಗಳನ್ನು ಕಡಿದುದರಿಂದ ಬರ ಬಂದಿತು."},
+        {q:"ಪುಟ್ಟಿ ಜನರಲ್ಲಿ ಏನನ್ನು ಉಳಿಸಲು ಬೇಡಿದಳು?", a:"ಪುಟ್ಟಿ ಹಸಿರನ್ನು ಉಳಿಸಲು ಬೇಡಿದಳು."}
+      ],
+      q2: [
+        {q:"ಮಂಗಳ ಗ್ರಹದ ದುರಂತ ಕಥೆ ಏನು?", a:"ಹಿಂದೊಂದು ಕಾಲದಲ್ಲಿ ಜೀವಜಲ ಹಸಿರಿನ ಮರಗಳಿದ್ದ ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ, ಜನತೆಯು ನಾಡನ್ನು ಕಟ್ಟಲು ಮರಗಳ ಕಡಿಯಿತು; ಮಳೆ ಬೆಳೆ ಕಾಣದೆ ಜೀವಿಗಳು ಅಳಿದು ಈ ದುಸ್ಥಿತಿ ಬಂತು."},
+        {q:"ಪುಟ್ಟಿಗೆ ರೆಕ್ಕೆ ಬಂದ ಬಗೆಯನ್ನು ವಿವರಿಸಿ.", a:"ಒಂದಿನ ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಪುಟ್ಟಿಗೆ ರೆಕ್ಕೆಗಳು ಬಂದವು; ಹಕ್ಕಿಯ ಹಾಗೆ ಹಾರುವ ಮನಕ್ಕೆ ಹೆಚ್ಚಿನ ಹರುಷ ತಂದಿತು."},
+        {q:"ಭೂಮಿಗೆ ಬಂದ ಜನತೆಗೆ ಪುಟ್ಟಿ ಏನೆಂದು ಬೇಡಿಕೊಂಡಳು?", a:"ಭೂಮಿಯಲ್ಲಿ ಗಿಡಮರ ಅಳಿದರೆ ಮುಂದೆ ಇದೇ ಗತಿ ಆದೀತೆಂದು, ಹಸಿರನ್ನು ಉಳಿಸಿ ಬೆಳೆಸಬೇಕೆಂದು ಬೇಡಿಕೊಂಡಳು."}
+      ],
+      q4: [
+        {q:"'ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ ಪುಟ್ಟಿ' ಪದ್ಯದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ಪುಟ್ಟಿಗೆ ರೆಕ್ಕೆ ಬಂದು ಚಂದ್ರನ ಮೇಲೆ ಹಾರಿ, ಮುಂದೆ ಮಂಗಳ ಗ್ರಹ ತಲುಪುತ್ತಾಳೆ. ಅಲ್ಲಿ ಯೋಗಿ ಎಂಬ ಬಂಡೆ ಭೇಟಿಯಾಗಿ, ಮರಗಳ ಕಡಿಯುವಿಕೆಯಿಂದ ಬರ ಬಂದು ಇಡೀ ಗ್ರಹ ಬರಡಾದ ದುರಂತ ಕಥೆ ಹೇಳುತ್ತಾನೆ. ಭೂಮಿಗೆ ಬಂದ ಪುಟ್ಟಿ ಹಸಿರನ್ನು ಉಳಿಸಲು ಜನರಲ್ಲಿ ಬೇಡಿಕೊಳ್ಳುತ್ತಾಳೆ."},
+        {q:"ಪುಟ್ಟಿ ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ ಕಂಡ ದುರಂತವನ್ನು ವಿವರಿಸಿ.", a:"ಹಿಂದೊಂದು ಕಾಲದಲ್ಲಿ ಹಸಿರು, ಜೀವಜಲದಿಂದ ಕೂಡಿದ್ದ ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ, ಜನತೆ ನಾಡು ಕಟ್ಟಲು ಮರಗಳನ್ನು ಕಡಿದರು. ಮಳೆ ಬೆಳೆ ಇಲ್ಲದೆ ಜೀವಿಗಳೆಲ್ಲ ಅಳಿದು ಇಂದು ಬರಡಾದ ಬಂಡೆಗಳ ಬಯಲಾಗಿ ಉಳಿದಿದೆ ಎಂದು ಪುಟ್ಟಿ ಕಂಡಳು."},
+        {q:"ಮರಗಿಡಗಳನ್ನು ಉಳಿಸುವ ಅಗತ್ಯದ ಬಗ್ಗೆ ಪದ್ಯದ ಆಧಾರದಲ್ಲಿ ಬರೆಯಿರಿ.", a:"ಗಿಡಮರಗಳನ್ನು ಅಳಿಸದೆ ಬೆಳೆಸುವುದರಿಂದ ಮಾತ್ರ ಭೂಮಿಯ ಹಸಿರು, ಜೀವಸಂಕುಲ ಉಳಿಯುತ್ತದೆಂದು ಮಂಗಳ ಗ್ರಹದ ದುರಂತದಿಂದ ಪಾಠ ಕಲಿತ ಪುಟ್ಟಿ ಜನರಲ್ಲಿ ಬೇಡಿಕೊಳ್ಳುತ್ತಾಳೆ."}
+      ]
+    },
+    {
+      no: 3, name: "ನೀ ಹೋದ ಮರುದಿನ", author: "ಚೆನ್ನಣ್ಣ ವಾಲೀಕಾರ",
+      q1: [
+        {q:"'ನೀ ಹೋದ ಮರುದಿನ' ಪದ್ಯವನ್ನು ಬರೆದವರು ಯಾರು?", a:"ಚೆನ್ನಣ್ಣ ವಾಲೀಕಾರ ಬರೆದಿದ್ದಾರೆ."},
+        {q:"ಕವಿ ಯಾವುದು ಪ್ರತಿನಿತ್ಯ ತಪ್ಪಿಲ್ಲ ಎಂದಿದ್ದಾರೆ?", a:"ಪ್ರತಿನಿತ್ಯ ಎದ್ದಾಗ ನಮಸ್ಕರಿಸಿ ಸಂಭ್ರಮಪಡುವುದು ತಪ್ಪಿಲ್ಲ ಎಂದಿದ್ದಾರೆ."},
+        {q:"ಕವಿ ಏನನ್ನು ಕಳೆದುಕೊಂಡ ಬರಡು ಗಿಡ ನಾವು ಎಂದಿದ್ದಾರೆ?", a:"ಸ್ವಾತಂತ್ರ್ಯ ಕಳೆದುಕೊಂಡ ಬರಡು ಗಿಡ ನಾವು ಎಂದಿದ್ದಾರೆ."},
+        {q:"ಬಾಬಾ ಸಾಹೇಬ ಎಂದರೆ ಯಾರು?", a:"ಡಾ. ಬಿ. ಆರ್. ಅಂಬೇಡ್ಕರ್."},
+        {q:"ಗಾಂಧೀಜಿಯ ಜೊತೆಗೆ ಇರದಿದ್ದದ್ದು ಸುಮ್ಮನೆ ಅಲ್ಲ ಎಂದು ಕವಿ ಯಾರ ಬಗ್ಗೆ ಹೇಳುತ್ತಾರೆ?", a:"ಬಾಬಾ ಸಾಹೇಬರ ಬಗ್ಗೆ ಕವಿ ಹೀಗೆ ಹೇಳುತ್ತಾರೆ."}
+      ],
+      q2: [
+        {q:"ಯಾರು ಹೋದ ಮೇಲೆ ನಮ್ಮ ಬದುಕು ಮೊದಲಿನಂತೆ ಆಗಿದೆ ಎಂದು ಕವಿ ಹೇಳಿದ್ದಾರೆ?", a:"ಬಾಬಾ ಸಾಹೇಬರು ಹೋದ ಮೇಲೆ ನಮ್ಮ ಬದುಕು ಮೊದಲಿನಂತೆ ಆಗಿದೆ ಎಂದು ಕವಿ ಹೇಳಿದ್ದಾರೆ."},
+        {q:"ಸ್ವಾತಂತ್ರ್ಯ ಬಂದರೂ ಬದುಕು ಬದಲಾಗಿಲ್ಲ ಎಂಬ ಭಾವ ಪದ್ಯದಲ್ಲಿ ಹೇಗೆ ವ್ಯಕ್ತವಾಗಿದೆ?", a:"ಸ್ವಾತಂತ್ರ್ಯ, ಸಂವಿಧಾನ ಬಂದರೂ ಬಡವರ ಬದುಕು ಬದಲಾಗಿಲ್ಲ, ಶೋಷಣೆ ಮುಂದುವರೆದಿದೆ ಎಂಬ ನೋವು ಪದ್ಯದಲ್ಲಿ ವ್ಯಕ್ತವಾಗಿದೆ."},
+        {q:"ಬಾಬಾ ಸಾಹೇಬರ ಬಗ್ಗೆ ಕವಿಯ ಭಾವನೆ ಏನು?", a:"ಬಾಬಾ ಸಾಹೇಬರೇ ನಮಗೆ ಆಸರೆಯಾಗಿದ್ದರು ಎಂಬ ಗೌರವ ಮತ್ತು ಅವರಿಲ್ಲದ ಕೊರತೆಯ ನೋವು ಕವಿಯ ಭಾವನೆಯಲ್ಲಿ ಕಾಣುತ್ತದೆ."}
+      ],
+      q4: [
+        {q:"'ನೀ ಹೋದ ಮರುದಿನ' ಪದ್ಯದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ಬಾಬಾ ಸಾಹೇಬರು ಹೋದ ಮೇಲೆ ದಲಿತರ ಬದುಕು ಮೊದಲಿನಂತೆಯೇ ಆಗಿದೆ; ಶೋಷಣೆ, ನೋವು ಮುಂದುವರೆದಿದೆ ಎಂಬ ವಿಷಾದವನ್ನು ಕವಿ ವ್ಯಕ್ತಪಡಿಸಿದ್ದಾರೆ. ಬದಲಾವಣೆಯ ಗಾಳಿ ಬೀಸಲಿ, ಬದುಕು ಹಸನಾಗಲಿ ಎಂದು ಆಶಿಸುತ್ತಾರೆ."},
+        {q:"ಬದಲಾವಣೆಯ ಗಾಳಿ ಬೀಸಲಿ, ಬದುಕು ಹಸನಾಗಲಿ ಎಂಬ ಆಶಯವನ್ನು ಕುರಿತು ಬರೆಯಿರಿ.", a:"ಸ್ವಾತಂತ್ರ್ಯ, ಸಂವಿಧಾನ ದೊರೆತರೂ ತಳಸಮುದಾಯದ ಬದುಕಿನಲ್ಲಿ ಬದಲಾವಣೆ ಆಗಿಲ್ಲ ಎಂಬ ನೋವನ್ನು ಕವಿ ಹಂಚಿಕೊಳ್ಳುತ್ತಾ, ಮುಂದಾದರೂ ಬದಲಾವಣೆಯ ಗಾಳಿ ಬೀಸಿ ಬದುಕು ಹಸನಾಗಲಿ ಎಂದು ಆಶಿಸುತ್ತಾರೆ."},
+        {q:"ಬಾಬಾ ಸಾಹೇಬರು ಹೋದ ಮೇಲೆ ಸಮಾಜದ ಸ್ಥಿತಿ ಹೇಗಿದೆ ಎಂದು ಕವಿ ವಿವರಿಸಿದ ರೀತಿಯನ್ನು ಬರೆಯಿರಿ.", a:"ಬಾಬಾ ಸಾಹೇಬರು ಹೋದ ಮೇಲೆ ಸಮಾಜದ ಶೋಷಿತ ವರ್ಗದ ಬದುಕು ಬದಲಾಗದೆ ಮೊದಲಿನಂತೆಯೇ ಉಳಿದಿದೆ ಎಂದು ಕವಿ ವಿಷಾದದಿಂದ ಚಿತ್ರಿಸುತ್ತಾರೆ."}
+      ]
+    },
+    {
+      no: 4, name: "ಮಗು ಮತ್ತು ಹಣ್ಣುಗಳು", author: "ಎಚ್.ಎಸ್. ಶಿವಪ್ರಕಾಶ್",
+      q1: [
+        {q:"ಕವಿಯ ಪ್ರಕಾರ ಮಗು ಏನಾಗಬೇಕು?", a:"ಮಗು ಹಣ್ಣಾಗಬೇಕು."},
+        {q:"ಮಗು ಯಾವ ಹಣ್ಣಿನ ಹಾಗೆ ಬಾಗಬೇಕು?", a:"ಪಕ್ವತೆಯ ಬಾಳೆಹಣ್ಣಿನ ಹಾಗೆ ಬಾಗಬೇಕು."},
+        {q:"ಯಾವ ಹಣ್ಣಿನಂತೆ ಕುಗ್ಗಬೇಕು ಎಂದು ಕವಿಗಳು ಹೇಳುತ್ತಾರೆ?", a:"ನಿಂಬೆಹಣ್ಣಿನಂತೆ ಕುಗ್ಗಬೇಕು."},
+        {q:"ಅಪರೂಪವಾದ ಹಣ್ಣು ಯಾವುದು?", a:"ಅಂಜೂರದ ಹಣ್ಣು ಅಪರೂಪವಾದುದು."},
+        {q:"ಕಮರಿರುವ ಕಣ್ಣುಗಳಿಗೆ ಹೇಗೆ ಕಾಣಬೇಕು ಎಂದು ಕವಿ ಹೇಳುತ್ತಾರೆ?", a:"ದಾಳಿಂಬೆಯಂತೆ ಮಣಿ ಮಣಿಯಾಗಿ, ಹನಿಹನಿ ತನಿರಸದ ಗಣಿಯಂತೆ ಕಾಣಬೇಕು."}
+      ],
+      q2: [
+        {q:"ಮಗು ಹಣ್ಣಾಗಬೇಕು ಎಂದು ಕವಿ ಏಕೆ ಹೇಳುತ್ತಾರೆ?", a:"ಹಣ್ಣಿನಂತೆ ಪಕ್ವತೆ, ಸಿಹಿತನ ಪಡೆದು ಎಲ್ಲರಿಗೂ ಪ್ರಿಯವಾಗುವಂತೆ ಬೆಳೆಯಬೇಕೆಂಬ ಆಶಯದಿಂದ ಕವಿ ಹೀಗೆ ಹೇಳುತ್ತಾರೆ."},
+        {q:"ಮಗು ಕೊಳೆತರೆ ಏನಾಗುತ್ತದೆ ಎಂದು ಕವಿ ಎಚ್ಚರಿಸುತ್ತಾರೆ?", a:"ಕೊಬ್ಬಿದರೆ ಚಕೋತದ ಹಾಗೆ, ಕುಗ್ಗಿದರೆ ನಿಂಬೆಹಣ್ಣಿನಂತೆ ಹುಳಿಗಟ್ಟುತ್ತದೆ ಎಂದು ಕವಿ ಎಚ್ಚರಿಸುತ್ತಾರೆ."},
+        {q:"'ಎಲ್ಲರಿಗೂ ದಕ್ಕುವ ಎಲಚಿಯಾಗು' ಎಂದರೆ ಏನು ಅರ್ಥ?", a:"ಎಲ್ಲರಿಗೂ ಪ್ರಿಯವಾದ, ಸುಲಭವಾಗಿ ದೊರಕುವ ಸರಳ ಗುಣದ ಹಣ್ಣಿನಂತೆ ಆಗಬೇಕೆಂದು ಅರ್ಥ."}
+      ],
+      q4: [
+        {q:"'ಮಗು ಮತ್ತು ಹಣ್ಣುಗಳು' ಪದ್ಯದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ಕವಿ ಮಗುವಿನ ಬೆಳವಣಿಗೆಯನ್ನು ಹಣ್ಣುಗಳ ರೂಪಕದ ಮೂಲಕ ವಿವರಿಸುತ್ತಾರೆ; ಮಗು ಬಾಳೆಹಣ್ಣಿನಂತೆ ಪಕ್ವವಾಗಿ ಬಾಗಬೇಕು, ಕೊಬ್ಬಿದರೆ ಚಕೋತದಂತೆ, ಕುಗ್ಗಿದರೆ ನಿಂಬೆಹಣ್ಣಿನಂತೆ ಆಗದೆ ಸಮತೋಲನದಿಂದ ಬೆಳೆಯಬೇಕು. ಎಲ್ಲರಿಗೂ ಪ್ರಿಯವಾದ ಎಳಚಿಯಂತೆ ಆಗಬೇಕೆಂಬ ಸಂದೇಶವಿದೆ."},
+        {q:"ಮಗು ಬೆಳೆಯುವ ಬಗೆಯನ್ನು ಹಣ್ಣಿನ ರೂಪಕದ ಮೂಲಕ ಕವಿ ಹೇಗೆ ವಿವರಿಸಿದ್ದಾರೆ?", a:"ಕವಿ ಮಗುವನ್ನು ಬಗೆಬಗೆಯ ಹಣ್ಣುಗಳಿಗೆ ಹೋಲಿಸುತ್ತಾ, ಪಕ್ವತೆ, ಸಮತೋಲನ ಮತ್ತು ಸಿಹಿತನ ಹೊಂದಿ ಬೆಳೆಯಬೇಕೆಂಬ ಆಶಯ ವ್ಯಕ್ತಪಡಿಸುತ್ತಾರೆ."}
+      ]
+    }
+  ],
+
+  "ಪೂರಕ ಪಾಠಗಳು": [
+    {
+      no: 1, name: "ನಾಟ್ಯಕಲಾ ದುರಂಧರ ಮಹಮ್ಮದ್ ಪೀರ್ (ಗದ್ಯ)", author: "ಸಮಿತಿ ರಚನೆ",
+      q1: [
+        {q:"ಮಹಮ್ಮದ್ ಪೀರ್ ಅವರು ಎಲ್ಲಿ ಜನಿಸಿದರು?", a:"ಮೈಸೂರಿನ ಮಧ್ಯಮ ವರ್ಗದ ಕುಟುಂಬದಲ್ಲಿ ಜನಿಸಿದರು."},
+        {q:"ಮಹಮ್ಮದ್ ಪೀರ್ ಅವರ ತಂದೆ-ತಾಯಿಯ ಹೆಸರೇನು?", a:"ತಂದೆ ಫೈಲ್ವಾನ್ ಮೊಹಿಯುದ್ದೀನ್, ತಾಯಿ ಮುಬಾರಕ್ಕಿ."},
+        {q:"ಮಹಮ್ಮದ್ ಪೀರ್ ಅವರು ಯಾರ ಆಶ್ರಯದಲ್ಲಿ ಬೆಳೆದರು?", a:"ಸೋದರಮಾವನ ಆಶ್ರಯದಲ್ಲಿ ಬೆಳೆದರು."},
+        {q:"ಕನ್ನಡ ರಾಘವ ಎಂದು ಪ್ರಸಿದ್ಧರಾದವರು ಯಾರು?", a:"ಮಹಮ್ಮದ್ ಪೀರ್ ಕನ್ನಡ ರಾಘವ ಎಂದು ಪ್ರಸಿದ್ಧರಾದವರು."},
+        {q:"ಪೀರ್ ಅವರಿಗೆ ನಾಟಕದ ಅಭಿರುಚಿ ಎಲ್ಲಿ ಓದುತ್ತಿರುವಾಗ ಹತ್ತಿತು?", a:"ವೆಸ್ಲಿಯನ್ ಮಿಷನ್ ಹೈಸ್ಕೂಲಿನಲ್ಲಿ ಓದುತ್ತಿರುವಾಗಲೇ ನಾಟಕದ ಅಭಿರುಚಿ ಹತ್ತಿತು."}
+      ],
+      q2: [
+        {q:"ಪೀರ್ ಅವರ ಯಾವ ಪಾತ್ರಗಳು ವಿಶೇಷ ಖ್ಯಾತಿಗೆ ಪಾತ್ರವಾಗಿವೆ?", a:"ಭಕ್ತಪ್ರಹ್ಲಾದ, ಭಕ್ತವಿಜಯ, ಶ್ರೀಕೃಷ್ಣ ಗಾರುಡಿ, ಸಂತ ತುಕಾರಾಂ ಮುಂತಾದ ಭಕ್ತಿಪ್ರಧಾನ ಪಾತ್ರಗಳು ವಿಶೇಷ ಖ್ಯಾತಿ ಪಡೆದವು."},
+        {q:"ಪೀರ್ ಅವರು ಯಾವ ನಾಟಕ ಕಂಪನಿಗಳಲ್ಲಿ ಅಭಿನಯಿಸಿದರು?", a:"ಗುಬ್ಬಿ ವೀರಣ್ಣನವರ ನಾಟಕ ಕಂಪನಿ ಮತ್ತು ಗಂಗಾಧರರಾಯರ 'ಭಾರತ ಜನಮನೋಲ್ಲಾಸಿನಿ' ನಾಟಕ ಕಂಪನಿಯಲ್ಲಿ ಅಭಿನಯಿಸಿದರು."},
+        {q:"ಪೀರ್ ಅವರಿಗೆ ಸಂದ ಪ್ರಶಸ್ತಿ ಯಾವುದು ಮತ್ತು ಯಾವಾಗ ದೊರೆಯಿತು?", a:"1935ರಲ್ಲಿ ಹುಬ್ಬಳ್ಳಿಯಲ್ಲಿ ಮುದವೀಡು ಕೃಷ್ಣರಾಯರ ನೇತೃತ್ವದಲ್ಲಿ 'ನಾಟ್ಯಕಲಾ ದುರಂಧರ' ಪ್ರಶಸ್ತಿ ದೊರೆಯಿತು."}
+      ],
+      q4: [
+        {q:"ಮಹಮ್ಮದ್ ಪೀರ್ ಅವರ ಬಾಲ್ಯ ಜೀವನವನ್ನು ಪರಿಚಯಿಸಿ.", a:"ಮಹಮ್ಮದ್ ಪೀರ್ ಮೈಸೂರಿನಲ್ಲಿ ಜನಿಸಿ, ತಂದೆತಾಯಿಯನ್ನು ಬಾಲ್ಯದಲ್ಲೇ ಕಳೆದುಕೊಂಡು ಸೋದರಮಾವನ ಆಶ್ರಯದಲ್ಲಿ ಬೆಳೆದರು. ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತಿರುವಾಗಲೇ ನಾಟಕದ ಬಗ್ಗೆ ಆಸಕ್ತಿ ಬೆಳೆಸಿಕೊಂಡು, ವರದಾಚಾರ್ಯ ಮುಂತಾದವರ ಪ್ರಭಾವದಿಂದ ರಂಗಭೂಮಿಗೆ ಪದಾರ್ಪಣೆ ಮಾಡಿದರು."},
+        {q:"ಮಹಮ್ಮದ್ ಪೀರ್ ಅವರ ರಂಗಭೂಮಿ ಸಾಧನೆಯನ್ನು ವಿವರಿಸಿ.", a:"ಗುಬ್ಬಿ ಕಂಪನಿಯಿಂದ ಆರಂಭಿಸಿ, ಗಂಗಾಧರರಾಯರ ಕಂಪನಿ ಸೇರಿ ಅನೇಕ ಮಹತ್ವದ ಪಾತ್ರಗಳನ್ನು ನಿರ್ವಹಿಸಿ ಪ್ರಸಿದ್ಧರಾದರು. ನಂತರ ಸ್ವಂತ ಚಂದ್ರಕಲಾ ನಾಟಕ ಮಂಡಳಿ ಸ್ಥಾಪಿಸಿ, ಕನ್ನಡ ರಂಗಭೂಮಿಯ ಇತಿಹಾಸದಲ್ಲಿ ಚಿರಸ್ಥಾಯಿಯಾದ ಸಾಧನೆ ಮಾಡಿದರು."},
+        {q:"'ನಾಟ್ಯಕಲಾ ದುರಂಧರ ಮಹಮ್ಮದ್ ಪೀರ್' ಪಾಠದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ಪೀರ್ ಅವರ ಜೀವನ, ಸಾಧನೆ ಮತ್ತು ಕನ್ನಡ ರಂಗಭೂಮಿಗೆ ಅವರ ಕೊಡುಗೆಯನ್ನು ಈ ಪಾಠ ವಿವರಿಸುತ್ತದೆ; ಅವರ ಕಲಾಸಿದ್ಧಿ ಮತ್ತು ಪ್ರಶಸ್ತಿಗಳ ಬಗ್ಗೆ ತಿಳಿಸುತ್ತದೆ."}
+      ]
+    },
+    {
+      no: 2, name: "ಅವ್ವ (ಪದ್ಯ)", author: "ಲಲಿತಾ ಕೆ. ಹೊಸಪಟ್ಟಿ",
+      q1: [
+        {q:"ಕವಯಿತ್ರಿಯು ತಾಯಿಯ ಪಾದಕ್ಕೆ ಏನು ತರುತ್ತಾಳೆ?", a:"ಬೊಗಸೆ ತುಂಬ ಹೂವ ತಂದು ಪಾದಕಮಲಕ್ಕೆ ಅರ್ಪಿಸುತ್ತಾಳೆ."},
+        {q:"ಜಗತ್ತಿನಲ್ಲಿ ಮಿಗಿಲಾದುದು ಯಾವುದು ಎಂದು ಕವಯಿತ್ರಿ ಹೇಳುತ್ತಾರೆ?", a:"ತಾಯಿಯೇ ಮಿಗಿಲಾದುದು ಎಂದು ಕವಯಿತ್ರಿ ಹೇಳುತ್ತಾರೆ."},
+        {q:"ತಾಯಿ ಮಗುವಿಗೆ ಏನನ್ನು ಕಲಿಸುತ್ತಾಳೆ?", a:"ಅ ಆ ಇ ಈ ಅಕ್ಷರಗಳಿಂದ ಹಿಡಿದು ವಿದ್ಯೆ ಕಲಿಸುತ್ತಾಳೆ."},
+        {q:"ಮಗು ಬಿದ್ದಾಗ ತಾಯಿ ಹೇಗೆ ರಮಿಸುತ್ತಾಳೆ?", a:"ಎತ್ತಿಕೊಂಡು ಪ್ರೀತಿಯಿಂದ ರಮಿಸುತ್ತಾಳೆ."},
+        {q:"ತಾಯಿ ಮಗುವಿಗೆ ಏನನ್ನು ಕುಡಿಸುತ್ತಾಳೆ?", a:"ತಾಯಿ ಮಗುವಿಗೆ ಹಾಲು ಕುಡಿಸುತ್ತಾಳೆ."}
+      ],
+      q2: [
+        {q:"ಕವಯಿತ್ರಿ ತಾಯಿಯ ಋಣವನ್ನು ಹೇಗೆ ವರ್ಣಿಸಿದ್ದಾರೆ?", a:"ತಾಯಿಯ ಋಣ ಲೆಕ್ಕವಿಲ್ಲದಷ್ಟು, ಎಂದೂ ತೀರಿಸಲಾಗದಷ್ಟು ಎಂದು ಕವಯಿತ್ರಿ ವರ್ಣಿಸಿದ್ದಾರೆ."},
+        {q:"ತಾಯಿ ಮಗುವಿಗೆ ವಿದ್ಯೆ ಕಲಿಸಿದ ಬಗೆ ಹೇಗೆ?", a:"ವಿದ್ಯೆ ಕಲಿಸಿ ಬುದ್ಧಿ ನೀಡಿ ಸಿದ್ಧಿ ಪಡೆಯುವಂತೆ ಕಲಿಸಿದ್ದಾಳೆ."},
+        {q:"ತಾಯಿ ಮಗುವಿಗಾಗಿ ಮಾಡುವ ತ್ಯಾಗವನ್ನು ವಿವರಿಸಿ.", a:"ಗರ್ಭದಲ್ಲಿ ಹೊತ್ತು, ಜನ್ಮ ನೀಡಿ, ಹಾಲುಣಿಸಿ, ರಮಿಸಿ, ವಿದ್ಯೆ ಕಲಿಸಿ ತನ್ನ ಜೀವನವನ್ನೇ ತ್ಯಾಗ ಮಾಡುತ್ತಾಳೆ."}
+      ],
+      q4: [
+        {q:"'ಅವ್ವ' ಪದ್ಯದ ಸಾರಾಂಶವನ್ನು ಬರೆಯಿರಿ.", a:"ತಾಯಿಯ ಅಪಾರ ಪ್ರೀತಿ, ತ್ಯಾಗ ಮತ್ತು ಋಣವನ್ನು ಕವಯಿತ್ರಿ ಈ ಪದ್ಯದಲ್ಲಿ ಹೃದಯಸ್ಪರ್ಶಿಯಾಗಿ ವರ್ಣಿಸಿದ್ದಾರೆ; ಗರ್ಭದಲ್ಲಿ ಹೊತ್ತಿದ್ದರಿಂದ ಹಿಡಿದು ವಿದ್ಯೆ ಕಲಿಸುವವರೆಗೂ ತಾಯಿಯ ಅನನ್ಯ ಪಾತ್ರವನ್ನು ಚಿತ್ರಿಸಿದ್ದಾರೆ."},
+        {q:"ತಾಯಿಯ ಪ್ರೀತಿ ಮತ್ತು ತ್ಯಾಗವನ್ನು ಪದ್ಯದ ಆಧಾರದಲ್ಲಿ ವಿವರಿಸಿ.", a:"ಗರ್ಭದಲ್ಲಿ ಧರಿಸಿ, ಜನ್ಮ ನೀಡಿ, ಹಾಲುಣಿಸಿ, ಬಿದ್ದಾಗ ರಮಿಸಿ, ವಿದ್ಯೆ ಕಲಿಸಿ ಬದುಕು ರೂಪಿಸುವ ತಾಯಿಯ ಅಪಾರ ತ್ಯಾಗ ಮತ್ತು ಪ್ರೀತಿಯನ್ನು ಕವಯಿತ್ರಿ ಈ ಪದ್ಯದಲ್ಲಿ ಚಿತ್ರಿಸಿದ್ದಾರೆ."}
+      ]
+    }
+  ]
+};
+
+const COMPOSITION = {
+  15: {a:5, b:3, c:1},
+  20: {a:4, b:4, c:2},
+  25: {a:5, b:4, c:3}
+};
+
+const sectionSelect = document.getElementById('sectionSelect');
+const chapterSelect = document.getElementById('chapterSelect');
+
+Object.keys(DATA).forEach(sec=>{
+  const opt = document.createElement('option');
+  opt.value = sec; opt.textContent = sec;
+  sectionSelect.appendChild(opt);
+});
+
+function populateChapters(){
+  chapterSelect.innerHTML = '';
+  const sec = sectionSelect.value;
+  DATA[sec].forEach((ch, idx)=>{
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = ch.no + ". " + ch.name + "  (" + ch.author + ")";
+    chapterSelect.appendChild(opt);
+  });
+}
+sectionSelect.addEventListener('change', populateChapters);
+populateChapters();
+
+document.querySelectorAll('input[name=marks]').forEach(r=>{
+  r.addEventListener('change', ()=>{
+    document.querySelectorAll('.pill').forEach(l=>l.classList.remove('selected'));
+    r.closest('.pill').classList.add('selected');
+  });
+});
+
+function pickRandom(arr, n){
+  const copy = arr.slice();
+  const out = [];
+  n = Math.min(n, copy.length);
+  for(let i=0;i<n;i++){
+    const idx = Math.floor(Math.random()*copy.length);
+    out.push(copy[idx]);
+    copy.splice(idx,1);
+  }
+  return out;
+}
+
+function formatDMY(isoDate){
+  if(!isoDate) return "____ . ____ . ______";
+  const [y,m,d] = isoDate.split('-');
+  return d + "." + m + "." + y;
+}
+
+let currentChapter = null;
+let currentMarks = null;
+
+function getSelectedChapter(){
+  const sec = sectionSelect.value;
+  const idx = parseInt(chapterSelect.value,10);
+  return DATA[sec][idx];
+}
+
+function generatePaper(){
+  const ch = getSelectedChapter();
+  const marks = parseInt(document.querySelector('input[name=marks]:checked').value,10);
+  currentChapter = ch;
+  currentMarks = marks;
+  renderPaper(ch, marks, true);
+}
+
+function shuffleQuestions(){
+  if(!currentChapter){ generatePaper(); return; }
+  renderPaper(currentChapter, currentMarks, true);
+}
+
+function renderPaper(ch, marks, reselect){
+  const comp = COMPOSITION[marks];
+  const school = document.getElementById('schoolName').value || "___________________________ ಶಾಲೆ";
+  const subject = document.getElementById('subject').value || "ಪ್ರಥಮ ಭಾಷೆ ಕನ್ನಡ";
+  const className = document.getElementById('className').value || "6ನೇ ತರಗತಿ";
+  const academicYear = document.getElementById('testName').value || "2026-27";
+  const teacher = document.getElementById('teacherName').value || "_______________________";
+  const dateVal = document.getElementById('examDate').value;
+  const dateDisplay = formatDMY(dateVal);
+
+  const qa = reselect ? pickRandom(ch.q1, comp.a) : window.__lastA;
+  const qb = reselect ? pickRandom(ch.q2, comp.b) : window.__lastB;
+  const qc = reselect ? pickRandom(ch.q4, comp.c) : window.__lastC;
+  window.__lastA = qa; window.__lastB = qb; window.__lastC = qc;
+
+  function buildList(list, mark){
+    return list.map(item => `<li contenteditable="true">${item.q} <span class="qmark">[${mark} ಅಂಕ]</span></li>`).join('');
+  }
+  function buildAnswerList(list){
+    return list.map(item => `<li><b>ಪ್ರ:</b> ${item.q}<br><b>ಉ:</b> ${item.a}</li>`).join('');
+  }
+
+  const formula = `ಒಟ್ಟು ಅಂಕಗಳು = ${comp.a}×1 + ${comp.b}×2 + ${comp.c}×4 = ${marks}`;
+
+  const disclaimer = `
+    <div style="margin:15px 0; padding:12px; border:1px solid #1a8a5f; background:#e8f5e9; border-radius:8px; font-size:14px; color:#2e7d32;">
+      <strong>⚠️ ಗಮನಿಸಿ:</strong> ಇಲ್ಲಿನ ಉತ್ತರಗಳು ಕೇವಲ ಮಾಹಿತಿಗಾಗಿ ಮಾತ್ರ. ನಿಖರವಾದ ಮತ್ತು ಸಂಪೂರ್ಣ ಉತ್ತರಗಳಿಗಾಗಿ ದಯವಿಟ್ಟು ಪಠ್ಯಪುಸ್ತಕವನ್ನು (Textbook) ನೋಡಿ. ಇಲ್ಲಿ ಪ್ರಮುಖ ಅಂಶಗಳನ್ನು ಮಾತ್ರ ನೀಡಲಾಗಿದೆ.
+    </div>
+  `;
+
+  const pdfFooterHtml = `
+    <div class="pdf-footer">
+      <strong>SCHOOL RESOURCE CENTER</strong><br>
+      <a href="https://bilingualmediumschools.blogspot.com/" target="_blank">https://bilingualmediumschools.blogspot.com/</a>
+    </div>
+  `;
+
+  const html = `
+    <div class="school-name" contenteditable="true">${school}</div>
+    <div class="subject-line" contenteditable="true">${subject} — ${className} &nbsp;|&nbsp; ಶೈಕ್ಷಣಿಕ ವರ್ಷ: ${academicYear}</div>
+    <div class="test-title" contenteditable="true">ಪಾಠ: ${ch.no}. ${ch.name} (${ch.author})</div>
+    <hr class="sep">
+    <div class="meta-row">
+      <div contenteditable="true"><b>ಶಿಕ್ಷಕರ ಹೆಸರು:</b> ${teacher}</div>
+      <div contenteditable="true"><b>ದಿನಾಂಕ:</b> ${dateDisplay}</div>
+      <div contenteditable="true"><b>ಒಟ್ಟು ಅಂಕಗಳು:</b> ${marks}</div>
+      <div contenteditable="true"><b>ಸಮಯ:</b> ______ ಗಂಟೆ</div>
+    </div>
+    <hr class="sep">
+
+    <div class="section-title">ಭಾಗ - ಅ : ಈ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಒಂದು ವಾಕ್ಯದಲ್ಲಿ ಉತ್ತರಿಸಿ. (ತಲಾ 1 ಅಂಕ)</div>
+    <ol class="qlist">${buildList(qa,1)}</ol>
+
+    <div class="section-title">ಭಾಗ - ಆ : ಈ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಮೂರು-ನಾಲ್ಕು ವಾಕ್ಯಗಳಲ್ಲಿ ಉತ್ತರಿಸಿ. (ತಲಾ 2 ಅಂಕ)</div>
+    <ol class="qlist">${buildList(qb,2)}</ol>
+
+    <div class="section-title">ಭಾಗ - ಇ : ಈ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಐದು-ಆರು ವಾಕ್ಯಗಳಲ್ಲಿ ಉತ್ತರಿಸಿ. (ತಲಾ 4 ಅಂಕ)</div>
+    <ol class="qlist">${buildList(qc,4)}</ol>
+
+    <div class="marks-formula-box" contenteditable="true">${formula}</div>
+    <div style="margin-top:22px; text-align:center; font-weight:bold;">*** ಶುಭಾಶಯಗಳು ***</div>
+
+    ${pdfFooterHtml}
+
+    <div id="answerSection">
+      <div class="answer-title">ಉತ್ತರಗಳು (Answer Key)</div>
+      ${disclaimer}
+      <div class="section-title">ಭಾಗ - ಅ ಉತ್ತರಗಳು</div>
+      <ol class="alist">${buildAnswerList(qa)}</ol>
+      <div class="section-title">ಭಾಗ - ಆ ಉತ್ತರಗಳು</div>
+      <ol class="alist">${buildAnswerList(qb)}</ol>
+      <div class="section-title">ಭಾಗ - ಇ ಉತ್ತರಗಳು</div>
+      <ol class="alist">${buildAnswerList(qc)}</ol>
+      ${pdfFooterHtml}
+    </div>
+  `;
+
+  const paperDiv = document.getElementById('paper');
+  paperDiv.innerHTML = html;
+  paperDiv.style.display = 'block';
+  document.getElementById('printBtnRow').style.display = 'block';
+  paperDiv.scrollIntoView({behavior:'smooth'});
+  updatePrintPreference();
+}
+
+function toggleAnswers(){
+  const sec = document.getElementById('answerSection');
+  if(!sec){ alert('ಮೊದಲು ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ಸಿದ್ಧಪಡಿಸಿ.'); return; }
+  sec.style.display = (sec.style.display === 'block') ? 'none' : 'block';
+  if(sec.style.display === 'block'){ sec.scrollIntoView({behavior:'smooth'}); }
+}
+
+function updatePrintPreference() {
+  const sec = document.getElementById('answerSection');
+  const checkbox = document.getElementById('includeAnswersPrint');
+  if (!sec || !checkbox) return;
+  
+  if (checkbox.checked) {
+    sec.classList.add('print-with-answers');
+  } else {
+    sec.classList.remove('print-with-answers');
+  }
+}
+
+function addCustomQuestion(){
+  const paperDiv = document.getElementById('paper');
+  const lists = paperDiv.querySelectorAll('ol.qlist');
+  if(lists.length === 0){ alert('ಮೊದಲು ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ಸಿದ್ಧಪಡಿಸಿ.'); return; }
+  const li = document.createElement('li');
+  li.contentEditable = "true";
+  li.innerHTML = 'ನಿಮ್ಮ ಸ್ವಂತ ಪ್ರಶ್ನೆಯನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ... <span class="qmark">[__ ಅಂಕ]</span>';
+  lists[lists.length-1].appendChild(li);
+  li.focus();
+}
+
+function resetAll(){
+  document.getElementById('schoolName').value = '';
+  document.getElementById('subject').value = 'ಪ್ರಥಮ ಭಾಷೆ ಕನ್ನಡ';
+  document.getElementById('className').value = '6ನೇ ತರಗತಿ';
+  document.getElementById('testName').value = '2026-27';
+  document.getElementById('teacherName').value = '';
+  document.getElementById('examDate').value = '';
+  document.getElementById('includeAnswersPrint').checked = false;
+
+  sectionSelect.selectedIndex = 0;
+  populateChapters();
+  chapterSelect.selectedIndex = 0;
+
+  document.querySelectorAll('input[name=marks]').forEach(r=>{ r.checked = (r.value === "20"); });
+  document.querySelectorAll('.pill').forEach(l=>l.classList.remove('selected'));
+  document.querySelector('input[name=marks][value="20"]').closest('.pill').classList.add('selected');
+
+  currentChapter = null; currentMarks = null;
+  window.__lastA = null; window.__lastB = null; window.__lastC = null;
+
+  const paperDiv = document.getElementById('paper');
+  paperDiv.innerHTML = '';
+  paperDiv.style.display = 'none';
+  document.getElementById('printBtnRow').style.display = 'none';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+    <meta charset="UTF-8">
+    <!-- ಇದು ಮೊಬೈಲ್‌ನಲ್ಲಿಯೂ ಡೆಸ್ಕ್‌ಟಾಪ್ ವ್ಯೂ ಬರುವುದನ್ನು ಖಚಿತಪಡಿಸುತ್ತದೆ -->
+    <meta name="viewport" content="width=1200, initial-scale=1.0">
+    <title>ನಿಮ್ಮ ಪೇಜ್ ಶೀರ್ಷಿಕೆ</title>
+</head>
+
+
+
+
+
+
+
+
+
+
+
+<style>
+@media print{
+  .no-print{
+    display:none !important;
+  }
+}
+</style>
+
+<div class="no-print" style="text-align:center;margin:15px 0;">
+  <a href="https://bilingualmediumschools.blogspot.com/2026/04/home-page.html"
+     target="_blank"
+     style="display:inline-block;
+            background:#1565c0;
+            color:#fff;
+            text-decoration:none;
+            padding:10px 18px;
+            border-radius:8px;
+            font-weight:bold;
+            font-size:16px;">
+<br> ರಚನೆ: ಮನೋಹರ್ ಆರ್‌ ಕೆ.ಜಿ.ಎಫ್<br>
+    🌐 School Resource Centre – Click Here to Visit
+  </a>
+</div>
