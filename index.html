@@ -2,6 +2,7 @@
 <html lang="kn">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=1200, initial-scale=1.0">
 <title>ಘಟಕವಾರು ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ರಚನಾ ಟೂಲ್</title>
 <style>
   * { box-sizing: border-box; }
@@ -147,7 +148,6 @@
     line-height: 1.7;
     border: 2px solid #222;
     position: relative;
-    /* Universal font support for both English and Kannada inside paper */
     font-family: Arial, "Noto Sans Kannada", sans-serif;
   }
   
@@ -165,8 +165,21 @@
     background:#eef2f8; padding:6px 10px; border-left:4px solid #1a3c6e;
   }
   ol.qlist { padding-left: 22px; margin:0; }
-  ol.qlist li { margin-bottom:10px; font-size:15px; }
+  ol.qlist li { margin-bottom:8px; font-size:15px; }
   .qmark { color:#a33; font-weight:bold; font-size:13px; }
+
+  /* Answer Space Styling */
+  .answer-space {
+    margin-top: 6px;
+    margin-bottom: 12px;
+  }
+  .answer-lines {
+    border-bottom: 1px dotted #888;
+    height: 24px;
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
   [contenteditable="true"] { outline: 1px dashed transparent; border-radius:3px; }
   [contenteditable="true"]:hover, [contenteditable="true"]:focus { outline: 1px dashed #7aa; background:#fbfffb; }
 
@@ -182,7 +195,6 @@
     color:#1a3c6e;
   }
 
-  /* PDF Footer inside every printed page */
   .pdf-footer {
     position: absolute;
     bottom: 10mm;
@@ -221,7 +233,6 @@
   ol.alist { padding-left:22px; margin:0 0 14px 0; }
   ol.alist li { margin-bottom:8px; font-size:14.5px; color:#222; }
 
-  /* UI Footer */
   footer.ui-footer {
     text-align: center;
     padding: 25px;
@@ -273,7 +284,7 @@
 
 <div class="container">
   <h1 class="no-print">ಘಟಕವಾರು ಪ್ರಶ್ನೆ ಪತ್ರಿಕೆ ರಚನಾ ಟೂಲ್</h1>
-  <div class="subtitle no-print">6ನೇ ತರಗತಿ ಸಿರಿ ಕನ್ನಡ (ಪ್ರಥಮ ಭಾಷೆ) ಭಾಗ-1 ಆಧಾರಿತ | ಶಿಕ್ಷಕರಿಗಾಗಿ[cite: 1]</div>
+  <div class="subtitle no-print">6ನೇ ತರಗತಿ ಸಿರಿ ಕನ್ನಡ (ಪ್ರಥಮ ಭಾಷೆ) ಭಾಗ-1 ಆಧಾರಿತ | ಶಿಕ್ಷಕರಿಗಾಗಿ</div>
 
   <div class="panel panel-1 no-print">
     <h2>1. ಶಾಲೆ ಮತ್ತು ಪರೀಕ್ಷೆಯ ವಿವರ</h2>
@@ -306,7 +317,7 @@
   </div>
 
   <div class="panel panel-2 no-print">
-    <h2>2. ಘಟಕ (ಪಾಠ / ಪದ್ಯ) ಆಯ್ಕೆ</h2>
+    <h2>2. ಘಟಕ (ಪಾಠ / ಪದ್ಯ) ಆಯ್ಕೆ ಹಾಗೂ ಉತ್ತರ ಸ್ಥಳಾವಕಾಶ</h2>
     <div class="grid">
       <div class="field">
         <label>ಭಾಗ</label>
@@ -316,8 +327,14 @@
         <label>ಘಟಕ / ಪಾಠ / ಪದ್ಯ</label>
         <select id="chapterSelect"></select>
       </div>
+      <div class="field full">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="includeAnswerSpace" checked style="width:18px; height:18px; accent-color:#2e7d32;">
+          ವಿದ್ಯಾರ್ಥಿಗಳು ಉತ್ತರ ಬರೆಯಲು ಸ್ಥಳಾವಕಾಶ (Lines / Space) ಬೇಕಿದ್ದರೆ ಟಿಕ್ ಮಾಡಿ
+        </label>
+      </div>
     </div>
-    <div class="hint">ಪಿಡಿಎಫ್ ಪಠ್ಯಪುಸ್ತಕದಲ್ಲಿರುವ ಗದ್ಯ, ಪದ್ಯ ಮತ್ತು ಪೂರಕ ಪಾಠಗಳ ಪಟ್ಟಿಯಿಂದ ಆಯ್ಕೆ ಮಾಡಿ[cite: 1].</div>
+    <div class="hint">ಪಿಡಿಎಫ್ ಪಠ್ಯಪುಸ್ತಕದಲ್ಲಿರುವ ಗದ್ಯ, ಪದ್ಯ ಮತ್ತು ಪೂರಕ ಪಾಠಗಳ ಪಟ್ಟಿಯಿಂದ ಆಯ್ಕೆ ಮಾಡಿ.</div>
   </div>
 
   <div class="panel panel-3 no-print">
@@ -348,6 +365,22 @@
     <input type="checkbox" id="includeAnswersPrint" onchange="updatePrintPreference()">
     <label for="includeAnswersPrint" style="cursor:pointer;">ಪ್ರಿಂಟ್‌ನಲ್ಲಿ ಉತ್ತರಗಳು ಬೇಕಿದ್ದರೆ ಇಲ್ಲಿ ಟಿಕ್ ಮಾಡಿ (Include Answer Key in Print)</label>
   </div>
+</div>
+
+<div class="no-print" style="text-align:center;margin:15px 0;">
+  <a href="https://bilingualmediumschools.blogspot.com/2026/04/home-page.html"
+     target="_blank"
+     style="display:inline-block;
+            background:#1565c0;
+            color:#fff;
+            text-decoration:none;
+            padding:10px 18px;
+            border-radius:8px;
+            font-weight:bold;
+            font-size:16px;">
+    <br> ರಚನೆ: ಮನೋಹರ್ ಆರ್‌ ಕೆ.ಜಿ.ಎಫ್<br>
+    🌐 School Resource Centre – Click Here to Visit
+  </a>
 </div>
 
 <footer class="ui-footer no-print">
@@ -653,15 +686,27 @@ function renderPaper(ch, marks, reselect){
   const teacher = document.getElementById('teacherName').value || "_______________________";
   const dateVal = document.getElementById('examDate').value;
   const dateDisplay = formatDMY(dateVal);
+  const includeSpace = document.getElementById('includeAnswerSpace').checked;
 
   const qa = reselect ? pickRandom(ch.q1, comp.a) : window.__lastA;
   const qb = reselect ? pickRandom(ch.q2, comp.b) : window.__lastB;
   const qc = reselect ? pickRandom(ch.q4, comp.c) : window.__lastC;
   window.__lastA = qa; window.__lastB = qb; window.__lastC = qc;
 
-  function buildList(list, mark){
-    return list.map(item => `<li contenteditable="true">${item.q} <span class="qmark">[${mark} ಅಂಕ]</span></li>`).join('');
+  function buildList(list, mark, linesCount){
+    return list.map(item => {
+      let spaceHtml = '';
+      if(includeSpace){
+        let lines = '';
+        for(let i=0; i<linesCount; i++){
+          lines += `<div class="answer-lines"></div>`;
+        }
+        spaceHtml = `<div class="answer-space">${lines}</div>`;
+      }
+      return `<li contenteditable="true">${item.q} <span class="qmark">[${mark} ಅಂಕ]</span></li>${spaceHtml}`;
+    }).join('');
   }
+
   function buildAnswerList(list){
     return list.map(item => `<li><b>ಪ್ರ:</b> ${item.q}<br><b>ಉ:</b> ${item.a}</li>`).join('');
   }
@@ -695,13 +740,13 @@ function renderPaper(ch, marks, reselect){
     <hr class="sep">
 
     <div class="section-title">ಭಾಗ - ಅ : ಈ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಒಂದು ವಾಕ್ಯದಲ್ಲಿ ಉತ್ತರಿಸಿ. (ತಲಾ 1 ಅಂಕ)</div>
-    <ol class="qlist">${buildList(qa,1)}</ol>
+    <ol class="qlist">${buildList(qa, 1, 1)}</ol>
 
     <div class="section-title">ಭಾಗ - ಆ : ಈ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಮೂರು-ನಾಲ್ಕು ವಾಕ್ಯಗಳಲ್ಲಿ ಉತ್ತರಿಸಿ. (ತಲಾ 2 ಅಂಕ)</div>
-    <ol class="qlist">${buildList(qb,2)}</ol>
+    <ol class="qlist">${buildList(qb, 2, 3)}</ol>
 
     <div class="section-title">ಭಾಗ - ಇ : ಈ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಗಳಿಗೆ ಐದು-ಆರು ವಾಕ್ಯಗಳಲ್ಲಿ ಉತ್ತರಿಸಿ. (ತಲಾ 4 ಅಂಕ)</div>
-    <ol class="qlist">${buildList(qc,4)}</ol>
+    <ol class="qlist">${buildList(qc, 4, 5)}</ol>
 
     <div class="marks-formula-box" contenteditable="true">${formula}</div>
     <div style="margin-top:22px; text-align:center; font-weight:bold;">*** ಶುಭಾಶಯಗಳು ***</div>
@@ -766,6 +811,7 @@ function resetAll(){
   document.getElementById('testName').value = '2026-27';
   document.getElementById('teacherName').value = '';
   document.getElementById('examDate').value = '';
+  document.getElementById('includeAnswerSpace').checked = true;
   document.getElementById('includeAnswersPrint').checked = false;
 
   sectionSelect.selectedIndex = 0;
@@ -788,58 +834,3 @@ function resetAll(){
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<head>
-    <meta charset="UTF-8">
-    <!-- ಇದು ಮೊಬೈಲ್‌ನಲ್ಲಿಯೂ ಡೆಸ್ಕ್‌ಟಾಪ್ ವ್ಯೂ ಬರುವುದನ್ನು ಖಚಿತಪಡಿಸುತ್ತದೆ -->
-    <meta name="viewport" content="width=1200, initial-scale=1.0">
-    <title>ನಿಮ್ಮ ಪೇಜ್ ಶೀರ್ಷಿಕೆ</title>
-</head>
-
-
-
-
-
-
-
-
-
-
-
-<style>
-@media print{
-  .no-print{
-    display:none !important;
-  }
-}
-</style>
-
-<div class="no-print" style="text-align:center;margin:15px 0;">
-  <a href="https://bilingualmediumschools.blogspot.com/2026/04/home-page.html"
-     target="_blank"
-     style="display:inline-block;
-            background:#1565c0;
-            color:#fff;
-            text-decoration:none;
-            padding:10px 18px;
-            border-radius:8px;
-            font-weight:bold;
-            font-size:16px;">
-<br> ರಚನೆ: ಮನೋಹರ್ ಆರ್‌ ಕೆ.ಜಿ.ಎಫ್<br>
-    🌐 School Resource Centre – Click Here to Visit
-  </a>
-</div>
